@@ -418,6 +418,7 @@ fun App(
                     else -> {
                         when {
                             path == "watch" -> data.getQueryParameter("v")
+                            path == "shorts" -> data.pathSegments.getOrNull(1)
                             data.host == "youtu.be" -> path
                             else -> null
                         }?.let { videoId ->
