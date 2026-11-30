@@ -13,7 +13,7 @@ private const val APP_SCHEME = "simpmusic"
  * reuses all of that instead of duplicating it, so the two paths can never drift apart.
  *
  * Returns null for anything that is not a supported link, which the caller treats as an ordinary
- * search query — a pasted Shorts URL or an `@handle` channel link should search, not fail.
+ * search query — an `@handle` channel link should search, not fail.
  */
 fun String.toAppDeepLinkOrNull(): Uri? {
     val trimmed = trim()
@@ -40,6 +40,7 @@ fun String.toAppDeepLinkOrNull(): Uri? {
                 // A watch link may also carry &list=…; the video wins, because that is the thing
                 // the person meant to share.
                 "watch" -> uri.getQueryParameter("v")?.let { Uri.parse("$APP_SCHEME://watch?v=$it") }
+                "shorts" -> segments.getOrNull(1)?.let { Uri.parse("$APP_SCHEME://watch?v=$it") }
                 "playlist" -> uri.getQueryParameter("list")?.let { Uri.parse("$APP_SCHEME://playlist?list=$it") }
                 "channel" -> segments.getOrNull(1)?.let { Uri.parse("$APP_SCHEME://channel/$it") }
                 else -> null
