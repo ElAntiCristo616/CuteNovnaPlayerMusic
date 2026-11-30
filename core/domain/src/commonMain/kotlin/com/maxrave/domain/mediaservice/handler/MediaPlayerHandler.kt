@@ -55,6 +55,16 @@ interface MediaPlayerHandler {
     // Media management
     fun removeMediaItem(position: Int)
 
+    /**
+     * Replaces the item at [index] in place, forcing its source to be rebuilt (used to
+     * switch the track now playing to video). Default does nothing; the Android and
+     * desktop players override it.
+     */
+    fun replaceMediaItem(
+        index: Int,
+        mediaItem: GenericMediaItem,
+    ) {}
+
     fun addMediaItem(
         mediaItem: GenericMediaItem,
         playWhenReady: Boolean = true,
