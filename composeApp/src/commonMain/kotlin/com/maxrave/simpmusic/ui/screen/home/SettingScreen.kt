@@ -375,6 +375,12 @@ import simpmusic.composeapp.generated.resources.lyrics_style_classic
 import simpmusic.composeapp.generated.resources.main_lyrics_provider
 import simpmusic.composeapp.generated.resources.manage_your_youtube_accounts
 import simpmusic.composeapp.generated.resources.monthly
+import simpmusic.composeapp.generated.resources.music_app_default_description
+import simpmusic.composeapp.generated.resources.music_app_default_is_default
+import simpmusic.composeapp.generated.resources.music_app_default_not_default
+import simpmusic.composeapp.generated.resources.music_app_default_open_settings
+import simpmusic.composeapp.generated.resources.music_app_default_steps
+import simpmusic.composeapp.generated.resources.music_app_default_title
 import simpmusic.composeapp.generated.resources.never
 import simpmusic.composeapp.generated.resources.no_account
 import simpmusic.composeapp.generated.resources.normalize_volume
