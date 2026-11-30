@@ -1069,21 +1069,21 @@ fun SettingScreen(
             if (getPlatform() == Platform.Android) {
                 item(key = "default_music_app") {
                     SettingGroup(
-                        title = stringResource(Res.string.default_music_app_title),
+                        title = stringResource(Res.string.music_app_default_title),
                         footer = {
                             Text(
-                                text = stringResource(Res.string.default_music_app_steps),
+                                text = stringResource(Res.string.music_app_default_steps),
                                 style = typo().bodySmall,
                             )
                         },
                     ) {
                         SettingItem(
-                            title = stringResource(Res.string.default_music_app_open_settings),
+                            title = stringResource(Res.string.music_app_default_open_settings),
                             subtitle =
                                 when (defaultMusicAppState) {
-                                    true -> stringResource(Res.string.default_music_app_is_default)
-                                    false -> stringResource(Res.string.default_music_app_not_default)
-                                    null -> stringResource(Res.string.default_music_app_description)
+                                    true -> stringResource(Res.string.music_app_default_is_default)
+                                    false -> stringResource(Res.string.music_app_default_not_default)
+                                    null -> stringResource(Res.string.music_app_default_description)
                                 },
                             smallSubtitle = true,
                             onClick = { openDefaultAppSettings() },
