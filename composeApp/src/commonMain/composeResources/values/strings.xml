@@ -319,6 +319,13 @@
     <string name="radio_audio_only">Play audio version instead of MV in radio</string>
     <string name="radio_audio_only_description">Play the audio version instead of the music video when there is one, and skip remixes and mashups that only exist as videos. Playlists and albums are not affected</string>
     <string name="video_quality">Video Quality</string>
+    <string name="default_music_app_title">Default music app</string>
+    <string name="default_music_app_open_settings">Open “Open by default”</string>
+    <string name="default_music_app_description">Music links open here instead of YouTube Music. YouTube and YouTube Music keep the links first, so turn their link handling off, then tap a link and choose CuteNovna Player and “Always”.</string>
+    <string name="default_music_app_steps">1. Settings → Apps → YouTube → Open by default → turn off “Open supported links”.\n2. Do the same in YouTube Music.\n3. Tap a YouTube link, choose CuteNovna Player and “Always”.</string>
+    <string name="default_music_app_is_default">CuteNovna Player already opens music links</string>
+    <string name="default_music_app_not_default">Not the default yet — tap to open settings</string>
+    <string name="watch_video">Watch video</string>
     <plurals name="n_song">
         <item quantity="one">%d song</item>
         <item quantity="other">%d songs</item>
