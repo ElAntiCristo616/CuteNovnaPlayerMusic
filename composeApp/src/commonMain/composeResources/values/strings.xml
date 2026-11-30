@@ -319,12 +319,6 @@
     <string name="radio_audio_only">Play audio version instead of MV in radio</string>
     <string name="radio_audio_only_description">Play the audio version instead of the music video when there is one, and skip remixes and mashups that only exist as videos. Playlists and albums are not affected</string>
     <string name="video_quality">Video Quality</string>
-    <string name="music_app_default_title">Default music app</string>
-    <string name="music_app_default_open_settings">Open the Open by default settings</string>
-    <string name="music_app_default_description">Music links open here instead of YouTube Music. Turn off link handling in YouTube and YouTube Music first, then tap a link and choose CuteNovna Player and Always.</string>
-    <string name="music_app_default_steps">1. Settings, Apps, YouTube, Open by default: turn off Open supported links. 2. Same in YouTube Music. 3. Tap a YouTube link, choose CuteNovna Player and Always.</string>
-    <string name="music_app_default_is_default">CuteNovna Player already opens music links</string>
-    <string name="music_app_default_not_default">Not the default yet. Tap to open settings.</string>
     <string name="watch_video">Watch video</string>
     <plurals name="n_song">
         <item quantity="one">%d song</item>
@@ -1177,4 +1171,10 @@
     <string name="soundcloud_play_count_info">%1$s - song info</string>
     <string name="replay_mix">Replay Mix</string>
     <string name="replay_mix_subtitle">Your most played lately · updated daily</string>
+    <string name="music_app_default_title">Default music app</string>
+    <string name="music_app_default_open_settings">Open the Open by default settings</string>
+    <string name="music_app_default_description">Music links open here instead of YouTube Music. Turn off link handling in YouTube and YouTube Music first, then tap a link and choose CuteNovna Player and Always.</string>
+    <string name="music_app_default_steps">1. Settings, Apps, YouTube, Open by default: turn off Open supported links. 2. Same in YouTube Music. 3. Tap a YouTube link, choose CuteNovna Player and Always.</string>
+    <string name="music_app_default_is_default">CuteNovna Player already opens music links</string>
+    <string name="music_app_default_not_default">Not the default yet. Tap to open settings.</string>
 </resources>
