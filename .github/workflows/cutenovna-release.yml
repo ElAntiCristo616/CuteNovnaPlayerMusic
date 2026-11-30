@@ -32,18 +32,6 @@ jobs:
           distribution: "microsoft"
           cache: 'gradle'
 
-      - name: Debug generated Res accessors (temporal)
-        run: |
-          ./gradlew :composeApp:generateResourceAccessorsForCommonMain :composeApp:generateComposeResClass
-          echo "--- generated kt files ---"
-          find composeApp/build -name "*.kt" | head -30
-          echo "--- music_app_default in build ---"
-          grep -rn "music_app_default" composeApp/build/ 2>/dev/null | head -10 || echo "SIN music_app_default"
-          echo "--- watch_video in build ---"
-          grep -rn "watch_video" composeApp/build/ 2>/dev/null | head -10 || echo "SIN watch_video"
-          echo "--- Res.string accessor count ---"
-          grep -rho "val [a-z_0-9]*: StringResource" composeApp/build/ 2>/dev/null | sort -u | wc -l
-
       - name: Run unit tests
         run: ./gradlew :composeApp:jvmTest
 
