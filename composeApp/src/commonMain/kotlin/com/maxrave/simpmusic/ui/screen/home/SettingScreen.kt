@@ -128,6 +128,8 @@ import com.maxrave.simpmusic.extension.displayString
 import com.maxrave.simpmusic.extension.isTwoLetterCode
 import com.maxrave.simpmusic.extension.isValidProxyHost
 import com.maxrave.simpmusic.extension.titleMarquee
+import com.maxrave.simpmusic.expect.isDefaultMusicApp
+import com.maxrave.simpmusic.expect.openDefaultAppSettings
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.ActionButton
 import com.maxrave.simpmusic.ui.component.AmbientThemeGlow
@@ -689,6 +691,11 @@ fun SettingScreen(
     // What is typed in the search field at the top of the list. Every row and group filters itself
     // against it through LocalSettingSearch, so nothing below has to know the search exists.
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    // "App de música predeterminada" state, read once when the screen opens.
+    var defaultMusicAppState by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(Unit) {
+        defaultMusicAppState = isDefaultMusicApp()
+    }
     val searchText = remember(searchQuery) { searchKey(searchQuery.trim()) }
     // The toolbar is part of the list and scrolls away with it; a pinned, frosted copy takes over
     // once the Devices group has gone under it — Playlist's and Artist's way. The group's height
@@ -1055,6 +1062,31 @@ fun SettingScreen(
                             subtitle = stringResource(Res.string.scroll_long_text_description),
                             smallSubtitle = true,
                             switch = (scrollLongText to { viewModel.setTitleMarquee(it) }),
+                        )
+                    }
+                }
+            }
+            if (getPlatform() == Platform.Android) {
+                item(key = "default_music_app") {
+                    SettingGroup(
+                        title = stringResource(Res.string.default_music_app_title),
+                        footer = {
+                            Text(
+                                text = stringResource(Res.string.default_music_app_steps),
+                                style = typo().bodySmall,
+                            )
+                        },
+                    ) {
+                        SettingItem(
+                            title = stringResource(Res.string.default_music_app_open_settings),
+                            subtitle =
+                                when (defaultMusicAppState) {
+                                    true -> stringResource(Res.string.default_music_app_is_default)
+                                    false -> stringResource(Res.string.default_music_app_not_default)
+                                    null -> stringResource(Res.string.default_music_app_description)
+                                },
+                            smallSubtitle = true,
+                            onClick = { openDefaultAppSettings() },
                         )
                     }
                 }
