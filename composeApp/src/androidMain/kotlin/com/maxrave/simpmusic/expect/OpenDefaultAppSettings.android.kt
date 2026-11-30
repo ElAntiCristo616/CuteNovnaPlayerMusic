@@ -10,11 +10,11 @@ import org.koin.mp.KoinPlatform.getKoin
 
 actual fun openDefaultAppSettings() {
     val context: AppCompatActivity = getKoin().get()
-    // ACTION_APP_OPEN_BY_DEFAULT exists since API 31; older versions fall back to
+    // ACTION_APP_OPEN_BY_DEFAULT_SETTINGS exists since API 31; older versions fall back to
     // the app details screen, which also has the "Open by default" section.
     val intent =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT)
+            Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS)
         } else {
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
         }.apply {
