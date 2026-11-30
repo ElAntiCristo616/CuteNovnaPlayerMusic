@@ -32,6 +32,9 @@ jobs:
           distribution: "microsoft"
           cache: 'gradle'
 
+      - name: Run unit tests
+        run: ./gradlew :composeApp:jvmTest
+
       - name: Generate aboutLibraries.json
         run: ./gradlew exportLibraryDefinitions
 
