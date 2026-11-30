@@ -1339,6 +1339,13 @@ internal class MediaServiceHandlerImpl(
         _currentSongIndex.value = player.currentMediaItemIndex
     }
 
+    override fun replaceMediaItem(
+        index: Int,
+        mediaItem: GenericMediaItem,
+    ) {
+        player.replaceMediaItem(index, mediaItem)
+    }
+
     override fun addMediaItem(
         mediaItem: GenericMediaItem,
         playWhenReady: Boolean,
