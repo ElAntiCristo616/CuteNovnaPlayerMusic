@@ -239,6 +239,27 @@ class SharedViewModel(
     private val _getVideo: MutableStateFlow<Boolean> = MutableStateFlow(false)
     val getVideo: StateFlow<Boolean> = _getVideo
 
+    /**
+     * "Ver video" button in the player: turn video mode on for the track now playing.
+     * The current item was prepared as audio-only, so it is replaced in place (same id,
+     * same queue position) to force the merged video source to be built now. Replacing
+     * restarts the track from the beginning — that is the cost of switching mid-song;
+     * links already open with video from the start, so they never hit this.
+     */
+    fun setShowVideo(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStoreManager.setWatchVideoInsteadOfPlayingAudio(enabled)
+            if (!enabled) return@launch
+            val now = nowPlayingState.value ?: return@launch
+            val item = now.mediaItem
+            if (!item.isVideo()) return@launch
+            mediaPlayerHandler.replaceMediaItem(
+                mediaPlayerHandler.currentSongIndex(),
+                item,
+            )
+        }
+    }
+
     private var _timeline =
         MutableStateFlow<TimeLine>(
             TimeLine(
@@ -1000,6 +1021,11 @@ class SharedViewModel(
 
     fun loadSharedMediaItem(videoId: String) {
         viewModelScope.launch {
+            // Links open WITH video: turn video mode on before resolving, so the merged
+            // video+audio source is built for this item (see MergingMediaSourceFactory).
+            // Only the link paths call this; normal playback is untouched. The switch in
+            // Settings stays visible, so it can be turned back off.
+            dataStoreManager.setWatchVideoInsteadOfPlayingAudio(true)
             val localSong = songRepository.getSongById(videoId).firstOrNull()
             if (localSong != null) {
                 val track = localSong.toTrack()
