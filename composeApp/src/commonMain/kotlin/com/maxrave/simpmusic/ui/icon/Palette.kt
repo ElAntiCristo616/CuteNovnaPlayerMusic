@@ -42,13 +42,17 @@ val SimpIcons.Palette: ImageVector
                     ) {
                         // Cuerpo de la paleta.
                         moveTo(12f, 3f)
-                        arcTo(9f, 9f, 0f, false, false, 12f, 21f)
+                        // Arco izquierdo (semicirculo, centro 12,12, r=9) como dos
+                        // curvas: el medidor de buildSimpIcon no mide arcos.
+                        curveTo(7.03f, 3f, 3f, 7.03f, 3f, 12f)
+                        curveTo(3f, 16.97f, 7.03f, 21f, 12f, 21f)
                         curveTo(12.83f, 21f, 13.5f, 20.33f, 13.5f, 19.5f)
                         curveTo(13.5f, 19.11f, 13.35f, 18.76f, 13.11f, 18.49f)
                         curveTo(12.88f, 18.23f, 12.73f, 17.88f, 12.73f, 17.5f)
                         curveTo(12.73f, 16.67f, 13.4f, 16f, 14.23f, 16f)
                         lineTo(16f, 16f)
-                        arcTo(5f, 5f, 0f, false, false, 21f, 11f)
+                        // Arco derecho (90 grados, centro 16,11, r=5) como curva.
+                        curveTo(18.76f, 16f, 21f, 13.76f, 21f, 11f)
                         curveTo(21f, 6.58f, 16.97f, 3f, 12f, 3f)
                         close()
                         // Gota de color 1 (izquierda).
