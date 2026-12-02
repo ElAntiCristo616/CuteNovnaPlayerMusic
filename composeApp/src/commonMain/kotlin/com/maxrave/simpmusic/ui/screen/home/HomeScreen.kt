@@ -120,7 +120,7 @@ import com.maxrave.simpmusic.extension.rgbFactor
 import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.CenterLoadingBox
-import com.maxrave.simpmusic.ui.component.ChristmasLightsStrip
+import com.maxrave.simpmusic.ui.component.ChristmasTopDecorations
 import com.maxrave.simpmusic.ui.component.Chip
 import com.maxrave.simpmusic.ui.component.ThemePickerButton
 import com.maxrave.simpmusic.ui.component.ThemePickerDialog
@@ -815,10 +815,11 @@ fun HomeScreen(
                 }
             }
         }
-        // CuteNovna v1.0.3: guirnalda solo con el tema Navidad. Las partículas
-        // del tema van en toda la app desde App.kt (ya no hay nieve solo en Inicio).
+        // CuteNovna v1.2.0: decoración navideña completa solo con el tema Navidad:
+        // luces con parpadeo + guirnalda de adornos. La nieve vive en la escena
+        // del tema, detrás del contenido (App.kt).
         if (cutenovnaThemeId == CuteNovnaTheme.NAVIDAD.id) {
-            ChristmasLightsStrip(Modifier.align(Alignment.TopCenter))
+            ChristmasTopDecorations(Modifier.align(Alignment.TopCenter))
         }
         if (showThemePicker) {
             ThemePickerDialog(
