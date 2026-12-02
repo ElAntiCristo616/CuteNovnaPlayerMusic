@@ -699,6 +699,14 @@ interface DatabaseDao {
         id: Long,
     )
 
+    // CuteNovna v1.2.0: la cuenta en la nube identifica cada playlist por su
+    // syncId (UUID estable entre teléfonos). Sin cambio de esquema.
+    @Query("UPDATE local_playlist SET syncId = :syncId WHERE id = :id")
+    suspend fun setLocalPlaylistSyncId(
+        id: Long,
+        syncId: String,
+    )
+
     @Query("UPDATE local_playlist SET thumbnail = :thumbnail WHERE id = :id")
     suspend fun updateLocalPlaylistThumbnail(
         thumbnail: String,
