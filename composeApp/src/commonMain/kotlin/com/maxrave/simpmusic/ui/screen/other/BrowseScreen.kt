@@ -195,14 +195,20 @@ fun BrowseScreen(
                             }
                     }.fillMaxWidth()
                     .height(AmbientGlowHeight)
-                    .angledGradientBackground(listOf(animatedColor, pageBackground), 25f),
+                    .angledGradientBackground(
+                        listOf(
+                            animatedColor.copy(alpha = 0.55f),
+                            pageBackground.copy(alpha = 0.0f),
+                        ),
+                        25f,
+                    ),
             ) {
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(180.dp)
                         .align(Alignment.BottomCenter)
-                        .background(artworkScrimBrush(pageBackground)),
+                        .background(artworkScrimBrush(pageBackground.copy(alpha = 0.45f))),
                 )
             }
             Crossfade(targetState = uiState) { state ->
