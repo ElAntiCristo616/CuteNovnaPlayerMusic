@@ -225,3 +225,7 @@
 -dontwarn io.sentry.instrumentation.file.SentryFileOutputStream$Factory
 -dontwarn io.sentry.okhttp.SentryOkHttpEventListener
 -dontwarn io.sentry.okhttp.SentryOkHttpInterceptor
+# CuteNovna v1.2.0: cuentas con correo. R8 saca estas clases del release
+# (se instancian desde Ajustes); sin esta regla la cuenta no aparece en la app.
+-keep class com.maxrave.simpmusic.account.** { *; }
+-keep class com.maxrave.simpmusic.ui.component.AccountDialogKt { *; }
