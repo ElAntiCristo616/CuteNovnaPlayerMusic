@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.lerp
  * porque su paleta se aplica sobre el ColorScheme generado, igual que el remate
  * navideño de antes. El tema por defecto es Navidad (el de siempre).
  * La elección se guarda en DataStore (clave "cutenovna_theme") y sobrevive al
- * cerrar y abrir la app. Solo Navidad es claro de los 13; el resto son oscuros.
+ * cerrar y abrir la app. Solo Claro es claro de los 16; el resto son oscuros.
  * Para las pantallas inmersivas (reproductor, artista...) que siempre van en
  * oscuro, cada tema claro trae su [darkPalette].
  */
@@ -32,6 +32,10 @@ enum class ParticleKind {
     HEARTS,
     RAIN,
     LIGHT_DUST,
+    /** Dulces reales cayendo: caramelos, paletas y cupcakes (tema Dulce v1.2.0). */
+    CANDY,
+    /** Polvo del desierto flotando (tema Desierto v1.2.0). */
+    DUST,
 }
 
 /**
@@ -312,7 +316,7 @@ data class CuteNovnaTheme(
                 name = "Dulce",
                 seedHex = "FF33182A",
                 isDark = true,
-                particle = ParticleKind.HEARTS,
+                particle = ParticleKind.CANDY,
                 palette =
                     ThemePalette(
                         background = Color(0xFF1E0F16),
@@ -394,6 +398,79 @@ data class CuteNovnaTheme(
                     ),
             )
 
+
+        val DESIERTO =
+            CuteNovnaTheme(
+                id = "desierto",
+                name = "Desierto",
+                seedHex = "FF2A1D0F",
+                isDark = true,
+                particle = ParticleKind.DUST,
+                palette =
+                    ThemePalette(
+                        background = Color(0xFF170F08),
+                        surface = Color(0xFF2A1D0F),
+                        primary = Color(0xFFE8A94C),
+                        onPrimary = Color(0xFF2A1D0F),
+                        secondary = Color(0xFFD97B4F),
+                        onSecondary = Color(0xFF2A1D0F),
+                        tertiary = Color(0xFFF5D9A8),
+                        onTertiary = Color(0xFF2A1D0F),
+                        onBackground = Color(0xFFFFF3E0),
+                        onSurface = Color(0xFFFFF3E0),
+                        onSurfaceVariant = Color(0xFFD9BE96),
+                        outline = Color(0xFF8A6D4B),
+                    ),
+            )
+
+        val AURORA =
+            CuteNovnaTheme(
+                id = "aurora",
+                name = "Aurora",
+                seedHex = "FF0A2530",
+                isDark = true,
+                particle = ParticleKind.STARS,
+                palette =
+                    ThemePalette(
+                        background = Color(0xFF03141A),
+                        surface = Color(0xFF0A2530),
+                        primary = Color(0xFF4ADE9E),
+                        onPrimary = Color(0xFF0A2530),
+                        secondary = Color(0xFF7FE3D8),
+                        onSecondary = Color(0xFF0A2530),
+                        tertiary = Color(0xFF9D8CFF),
+                        onTertiary = Color(0xFF0A2530),
+                        onBackground = Color(0xFFE6F7F2),
+                        onSurface = Color(0xFFE6F7F2),
+                        onSurfaceVariant = Color(0xFF8FBFB5),
+                        outline = Color(0xFF4A7A6E),
+                    ),
+            )
+
+        val JARDIN =
+            CuteNovnaTheme(
+                id = "jardin",
+                name = "Jardín",
+                seedHex = "FF1C2E16",
+                isDark = true,
+                particle = ParticleKind.PETALS,
+                palette =
+                    ThemePalette(
+                        background = Color(0xFF0C170A),
+                        surface = Color(0xFF1C2E16),
+                        primary = Color(0xFFFF8FB3),
+                        onPrimary = Color(0xFF1C2E16),
+                        secondary = Color(0xFFA8D5A2),
+                        onSecondary = Color(0xFF1C2E16),
+                        tertiary = Color(0xFFFFD6E0),
+                        onTertiary = Color(0xFF1C2E16),
+                        onBackground = Color(0xFFF2F8EC),
+                        onSurface = Color(0xFFF2F8EC),
+                        onSurfaceVariant = Color(0xFFB5CBA8),
+                        outline = Color(0xFF5E7A52),
+                    ),
+            )
+
         val ALL =
             listOf(
                 NAVIDAD,
@@ -409,6 +486,9 @@ data class CuteNovnaTheme(
                 DULCE,
                 LLUVIA,
                 CLARO,
+                DESIERTO,
+                AURORA,
+                JARDIN,
             )
 
         fun fromId(id: String?): CuteNovnaTheme = ALL.firstOrNull { it.id == id } ?: NAVIDAD
