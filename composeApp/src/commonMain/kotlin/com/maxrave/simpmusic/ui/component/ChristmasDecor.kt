@@ -40,6 +40,11 @@ import kotlin.random.Random
  * forma (nieve que cae, pétalos, brasas que suben, burbujas, estrellas que
  * titilan, hojas, polvo dorado, chispas neón, corazones, lluvia, polvo de luz).
  * Un solo bucle de 90 s mueve a todas; el coste es el mismo que tenía la nieve.
+ *
+ * v1.2.0: dos formas nuevas de dulce (caramelo, paleta, cupcake) y polvo de
+ * desierto. Arreglo: las formas de corazón y estrella se dibujaban a escala
+ * radius/10 y radius/5, o sea a menos de 1 px (invisibles); ahora la escala es
+ * radius*2, así el dibujo mide de verdad ~2*radius px de ancho.
  */
 @Composable
 fun ThemeParticlesOverlay(
@@ -144,15 +149,56 @@ fun ThemeParticlesOverlay(
                 }
                 ParticleShape.HEART -> {
                     translate(center.x, center.y) {
-                        scale(p.radius / 10f, p.radius / 10f, pivot = Offset.Zero) {
+                        scale(p.radius * 2f, p.radius * 2f, pivot = Offset.Zero) {
                             drawPath(path = heartPath, color = p.color, alpha = alpha)
                         }
                     }
                 }
                 ParticleShape.STAR -> {
                     translate(center.x, center.y) {
-                        scale(p.radius / 5f, p.radius / 5f, pivot = Offset.Zero) {
+                        scale(p.radius * 2f, p.radius * 2f, pivot = Offset.Zero) {
                             drawPath(path = starPath, color = p.color, alpha = alpha)
+                        }
+                    }
+                }
+                ParticleShape.CANDY -> {
+                    // Caramelo envuelto: cuerpo + puntas. La franja blanca es el brillo.
+                    translate(center.x, center.y) {
+                        rotate(p.rotation, pivot = Offset.Zero) {
+                            scale(p.radius * 2f, p.radius * 2f, pivot = Offset.Zero) {
+                                drawPath(path = candyPath, color = p.color, alpha = alpha)
+                                drawLine(
+                                    color = Color.White,
+                                    start = Offset(-0.12f, 0f),
+                                    end = Offset(0.12f, 0f),
+                                    strokeWidth = 0.06f,
+                                    alpha = alpha * 0.7f,
+                                )
+                            }
+                        }
+                    }
+                }
+                ParticleShape.LOLLIPOP -> {
+                    translate(center.x, center.y) {
+                        scale(p.radius * 2f, p.radius * 2f, pivot = Offset.Zero) {
+                            drawLine(
+                                color = Color.White,
+                                start = Offset(0f, 0.22f),
+                                end = Offset(0f, 0.5f),
+                                strokeWidth = 0.07f,
+                                alpha = alpha * 0.9f,
+                            )
+                            drawCircle(color = p.color, radius = 0.3f, center = Offset(0f, -0.08f), alpha = alpha)
+                            drawCircle(color = Color.White, radius = 0.1f, center = Offset(-0.1f, -0.18f), alpha = alpha * 0.8f)
+                        }
+                    }
+                }
+                ParticleShape.CUPCAKE -> {
+                    translate(center.x, center.y) {
+                        scale(p.radius * 2f, p.radius * 2f, pivot = Offset.Zero) {
+                            drawCircle(color = p.color, radius = 0.26f, center = Offset(0f, -0.14f), alpha = alpha)
+                            drawPath(path = cupPath, color = p.color, alpha = alpha)
+                            drawCircle(color = Color(0xFFE63946), radius = 0.09f, center = Offset(0f, -0.42f), alpha = alpha)
                         }
                     }
                 }
@@ -174,6 +220,9 @@ private enum class ParticleShape {
     LINE,
     HEART,
     STAR,
+    CANDY,
+    LOLLIPOP,
+    CUPCAKE,
 }
 
 private data class ParticleSpec(
@@ -224,6 +273,28 @@ private val starPath =
         quadraticTo(0.08f, 0.08f, 0f, 0.5f)
         quadraticTo(-0.08f, 0.08f, -0.5f, 0f)
         quadraticTo(-0.08f, -0.08f, 0f, -0.5f)
+        close()
+    }
+
+/** Caramelo envuelto, centrado en (0,0), caja de -0.5..0.5. */
+private val candyPath =
+    Path().apply {
+        moveTo(-0.5f, 0f)
+        lineTo(-0.28f, -0.2f)
+        lineTo(0.28f, -0.2f)
+        lineTo(0.5f, 0f)
+        lineTo(0.28f, 0.2f)
+        lineTo(-0.28f, 0.2f)
+        close()
+    }
+
+/** Vaso del cupcake (trapezoide), centrado en (0,0), caja de -0.5..0.5. */
+private val cupPath =
+    Path().apply {
+        moveTo(-0.3f, 0.08f)
+        lineTo(0.3f, 0.08f)
+        lineTo(0.2f, 0.5f)
+        lineTo(-0.2f, 0.5f)
         close()
     }
 
@@ -348,6 +419,26 @@ private fun particleSpecFor(kind: ParticleKind): ParticleSpec =
                 minSpeed = 0.15f, maxSpeed = 0.45f,
                 sway = 0f,
             )
+        ParticleKind.CANDY ->
+            // Dulces de verdad cayendo: caramelos envueltos, paletas y cupcakes.
+            ParticleSpec(
+                motion = ParticleMotion.FALL,
+                shapes = listOf(ParticleShape.CANDY, ParticleShape.LOLLIPOP, ParticleShape.CUPCAKE),
+                colors = listOf(Color(0xFFFF6B9D), Color(0xFFFFD6E0), Color(0xFFB388FF), Color(0xFFFFF1A8), Color(0xFF7FE3D8), Color(0xFFFF8FB3)),
+                minRadius = 3f, maxRadius = 5.5f,
+                minSpeed = 0.3f, maxSpeed = 0.8f,
+                sway = 0.05f,
+            )
+        ParticleKind.DUST ->
+            // Polvo del desierto flotando, lento y apenas visible.
+            ParticleSpec(
+                motion = ParticleMotion.FLOAT,
+                shapes = listOf(ParticleShape.DOT),
+                colors = listOf(Color(0xFFD9BE96), Color(0xFFE8C98F), Color(0xFFC9A86A)),
+                minRadius = 1f, maxRadius = 2.5f,
+                minSpeed = 0.15f, maxSpeed = 0.45f,
+                sway = 0f,
+            )
     }
 
 /**
@@ -362,6 +453,14 @@ fun ChristmasLightsStrip(modifier: Modifier = Modifier) {
         remember {
             listOf(cutenovnaRed, cutenovnaGold, cutenovnaSage, cutenovnaSnow)
         }
+    // v1.2.0: cada foco respira con su propio desfase, como luces de verdad.
+    val twinkleTransition = rememberInfiniteTransition(label = "cutenovna-lights-twinkle")
+    val twinkle by twinkleTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(4000, easing = LinearEasing)),
+        label = "cutenovna-lights-twinkle-time",
+    )
     Canvas(
         modifier =
             modifier
@@ -370,7 +469,7 @@ fun ChristmasLightsStrip(modifier: Modifier = Modifier) {
     ) {
         val width = size.width
         val height = size.height
-        val bulbCount = 14
+        val bulbCount = 16
         val spacing = width / bulbCount
         // Cable: una onda suave de lado a lado.
         val wirePath =
@@ -398,10 +497,82 @@ fun ChristmasLightsStrip(modifier: Modifier = Modifier) {
             val wave = sin((i.toFloat() / bulbCount) * 3.14159f * 2f) * 0.5f + 0.5f
             val cy = height * (0.30f + 0.30f * wave)
             val color = bulbColors[i % bulbColors.size]
+            // Parpadeo suave: cada foco respira con desfase propio.
+            val glow = 0.55f + 0.45f * sin((twinkle * 6.2832f) + i * 0.9f)
             // Halo suave y foco.
-            drawCircle(color = color, radius = 7f, center = Offset(cx, cy), alpha = 0.25f)
-            drawCircle(color = color, radius = 3.5f, center = Offset(cx, cy))
-            drawCircle(color = cutenovnaSnow, radius = 1.2f, center = Offset(cx - 1f, cy - 1f), alpha = 0.8f)
+            drawCircle(color = color, radius = 7f, center = Offset(cx, cy), alpha = 0.25f * glow)
+            drawCircle(color = color, radius = 3.5f, center = Offset(cx, cy), alpha = 0.5f + 0.5f * glow)
+            drawCircle(color = cutenovnaSnow, radius = 1.2f, center = Offset(cx - 1f, cy - 1f), alpha = 0.8f * glow)
         }
+    }
+}
+
+/**
+ * CuteNovna v1.2.0: guirnalda de adornos colgando bajo las luces.
+ *
+ * Esferas navideñas (rojo, dorado, verde, nieve) y una estrella dorada cada
+ * tres adornos, colgando de hilos cortos. Solo dibuja; no intercepta toques.
+ */
+@Composable
+fun ChristmasOrnamentsStrip(modifier: Modifier = Modifier) {
+    val ornamentColors =
+        remember {
+            listOf(cutenovnaRed, cutenovnaGold, cutenovnaSage, cutenovnaSnow)
+        }
+    Canvas(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(34.dp),
+    ) {
+        val width = size.width
+        val height = size.height
+        val count = 8
+        val spacing = width / count
+        // Hilo superior.
+        drawLine(
+            color = Color(0xFF1E3A2C),
+            start = Offset(0f, height * 0.12f),
+            end = Offset(width, height * 0.12f),
+            strokeWidth = 1.5f,
+        )
+        for (i in 0 until count) {
+            val cx = spacing * (i + 0.5f)
+            val drop = height * (0.28f + 0.18f * ((i % 3).toFloat()))
+            // Hilo del adorno.
+            drawLine(
+                color = Color(0xFF1E3A2C),
+                start = Offset(cx, height * 0.12f),
+                end = Offset(cx, drop),
+                strokeWidth = 1f,
+            )
+            if (i % 3 == 2) {
+                // Estrella dorada.
+                translate(cx, drop + 6f) {
+                    scale(11f, 11f, pivot = Offset.Zero) {
+                        drawPath(path = starPath, color = cutenovnaGold)
+                    }
+                }
+            } else {
+                // Esfera con brillo.
+                val color = ornamentColors[i % ornamentColors.size]
+                drawCircle(color = color, radius = 6.5f, center = Offset(cx, drop + 6f), alpha = 0.35f)
+                drawCircle(color = color, radius = 5f, center = Offset(cx, drop + 6f))
+                drawCircle(color = cutenovnaSnow, radius = 1.4f, center = Offset(cx - 1.6f, drop + 4f), alpha = 0.85f)
+            }
+        }
+    }
+}
+
+/**
+ * CuteNovna v1.2.0: decoración navideña completa del top de la pantalla
+ * principal: luces con parpadeo arriba y guirnalda de adornos debajo.
+ * Solo se muestra con el tema Navidad.
+ */
+@Composable
+fun ChristmasTopDecorations(modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Column(modifier = modifier) {
+        ChristmasLightsStrip()
+        ChristmasOrnamentsStrip()
     }
 }
