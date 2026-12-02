@@ -149,6 +149,8 @@ private data class CreatureSpec(
     val speedMax: Float,
     val periodSec: Float = 0f,
     val colors: List<Color>,
+    /** Posición horizontal fija (0..1) cuando el elemento va en un sitio concreto. */
+    val xFixed: Float? = null,
 )
 
 private data class Creature(
@@ -161,6 +163,7 @@ private data class Creature(
     val color: Color,
     val flip: Boolean,
     val periodSec: Float,
+    val xFixed: Float? = null,
 )
 
 /** Las criaturas vivas de cada mundo. Navidad vive de su nieve + sus luces y adornos. */
@@ -174,12 +177,12 @@ private fun sceneCreaturesFor(theme: CuteNovnaTheme): List<CreatureSpec> =
         CuteNovnaTheme.SAKURA.id ->
             listOf(
                 CreatureSpec(CreatureKind.BUTTERFLY, 2, 0.15f, 0.55f, 0.035f, 0.05f, 0.4f, 0.7f, colors = listOf(Color(0xFFFF8FB3), Color(0xFFFFD6E0))),
-                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.06f, 0.06f, 0.28f, 0.28f, 0.2f, 0.2f, colors = listOf(Color(0xFFFFF1A8))),
+                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.06f, 0.06f, 0.28f, 0.28f, 0.2f, 0.2f, colors = listOf(Color(0xFFFFF1A8)), xFixed = 0.80f),
             )
         CuteNovnaTheme.FUEGO.id ->
             listOf(
                 CreatureSpec(CreatureKind.SMOKE, 3, 0.55f, 0.85f, 0.05f, 0.09f, 0.4f, 0.7f, colors = listOf(Color(0xFF8A8A8A))),
-                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.86f, 0.86f, 0.45f, 0.45f, 0.2f, 0.2f, colors = listOf(Color(0xFFFF6B35))),
+                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.86f, 0.86f, 0.45f, 0.45f, 0.2f, 0.2f, colors = listOf(Color(0xFFFF6B35)), xFixed = 0.50f),
             )
         CuteNovnaTheme.OCEANO.id ->
             listOf(
@@ -195,12 +198,12 @@ private fun sceneCreaturesFor(theme: CuteNovnaTheme): List<CreatureSpec> =
         CuteNovnaTheme.BOSQUE.id ->
             listOf(
                 CreatureSpec(CreatureKind.FIREFLY, 8, 0.25f, 0.8f, 0.008f, 0.014f, 0.3f, 0.6f, colors = listOf(Color(0xFFD6FF7F), Color(0xFFFFE9B8))),
-                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.04f, 0.04f, 0.30f, 0.30f, 0.2f, 0.2f, colors = listOf(Color(0xFFFFE9B8))),
+                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.04f, 0.04f, 0.30f, 0.30f, 0.2f, 0.2f, colors = listOf(Color(0xFFFFE9B8)), xFixed = 0.50f),
             )
         CuteNovnaTheme.ATARDECER.id ->
             listOf(
                 CreatureSpec(CreatureKind.BIRD, 3, 0.12f, 0.3f, 0.05f, 0.08f, 0f, 0f, periodSec = 28f, colors = listOf(Color(0xFF2A1A12))),
-                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.55f, 0.55f, 0.34f, 0.34f, 0.2f, 0.2f, colors = listOf(Color(0xFFFFB347))),
+                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.55f, 0.55f, 0.34f, 0.34f, 0.2f, 0.2f, colors = listOf(Color(0xFFFFB347)), xFixed = 0.50f),
             )
         CuteNovnaTheme.NEON.id ->
             listOf(
@@ -224,12 +227,12 @@ private fun sceneCreaturesFor(theme: CuteNovnaTheme): List<CreatureSpec> =
             listOf(
                 CreatureSpec(CreatureKind.CLOUD, 3, 0.06f, 0.22f, 0.22f, 0.34f, 0.3f, 0.5f, colors = listOf(Color(0xFFFFFFFF))),
                 CreatureSpec(CreatureKind.BIRD, 1, 0.14f, 0.22f, 0.05f, 0.06f, 0f, 0f, periodSec = 40f, colors = listOf(Color(0xFF5A6B7A))),
-                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.05f, 0.05f, 0.26f, 0.26f, 0.2f, 0.2f, colors = listOf(Color(0xFFFFE9B8))),
+                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.05f, 0.05f, 0.26f, 0.26f, 0.2f, 0.2f, colors = listOf(Color(0xFFFFE9B8)), xFixed = 0.80f),
             )
         CuteNovnaTheme.DESIERTO.id ->
             listOf(
                 CreatureSpec(CreatureKind.TUMBLEWEED, 1, 0.86f, 0.90f, 0.07f, 0.09f, 0f, 0f, periodSec = 26f, colors = listOf(Color(0xFFC9A86A))),
-                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.10f, 0.10f, 0.30f, 0.30f, 0.2f, 0.2f, colors = listOf(Color(0xFFFFD27F))),
+                CreatureSpec(CreatureKind.SUN_GLOW, 1, 0.10f, 0.10f, 0.30f, 0.30f, 0.2f, 0.2f, colors = listOf(Color(0xFFFFD27F)), xFixed = 0.80f),
             )
         CuteNovnaTheme.AURORA.id ->
             listOf(
@@ -256,13 +259,14 @@ private fun ThemeCreatures(
                     Creature(
                         kind = spec.kind,
                         yBase = spec.yMin + Random.nextFloat() * (spec.yMax - spec.yMin),
-                        xBase = Random.nextFloat(),
+                        xBase = spec.xFixed ?: Random.nextFloat(),
                         size = spec.sizeMin + Random.nextFloat() * (spec.sizeMax - spec.sizeMin),
                         speed = spec.speedMin + Random.nextFloat() * (spec.speedMax - spec.speedMin),
                         phase = Random.nextFloat(),
                         color = spec.colors.random(),
                         flip = Random.nextBoolean(),
                         periodSec = spec.periodSec,
+                        xFixed = spec.xFixed,
                     )
                 }
             }
