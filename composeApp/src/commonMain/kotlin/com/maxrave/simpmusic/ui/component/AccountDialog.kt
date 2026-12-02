@@ -242,11 +242,19 @@ fun AccountDialog(
                                 style = typo().bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Text(
-                                text = stringResource(Res.string.account_sync_done),
-                                style = typo().bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                            // CuteNovna v1.2.2: si la sincronización no movió
+                            // nada (todo en 0), no decir "Todo guardado" — los
+                            // números ya lo dicen solos.
+                            if (
+                                it.uploadedPlaylists + it.uploadedSongs + it.uploadedHistory +
+                                    it.downloadedPlaylists + it.downloadedSongs + it.downloadedHistory > 0
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.account_sync_done),
+                                    style = typo().bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                         error?.let {
                             Spacer(modifier = Modifier.height(8.dp))
