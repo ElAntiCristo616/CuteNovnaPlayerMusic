@@ -3,6 +3,7 @@ package com.maxrave.simpmusic.account
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 
 /**
  * CuteNovna v1.2.0: la fusión de la sincronización nunca borra ni duplica.
@@ -10,6 +11,7 @@ import kotlin.test.assertTrue
  * teléfono): qué baja de la nube y cómo se formatea la duración.
  */
 class CuteNovnaAccountTest {
+    private val testJson = Json { ignoreUnknownKeys = true }
     private fun playlist(syncId: String) =
         CloudPlaylist(user_id = "u1", sync_id = syncId, title = "P $syncId")
 
@@ -70,5 +72,65 @@ class CuteNovnaAccountTest {
         assertEquals("3:05", formatDuration(185))
         assertEquals("10:00", formatDuration(600))
         assertEquals("0:00", formatDuration(-30))
+    }
+
+    // CuteNovna v1.2.2: reparar playlists que quedaron con 0 canciones al
+    // bajar antes que la colección — solo se enlazan pistas que ya están en
+    // local y aún no tienen par en la playlist; nunca se borra nada.
+    @Test
+    fun playlistTracksToRelinkReturnsOnlyMissingLocalTracks() {
+        val cloud = listOf("v1", "v2", "v3", "v4")
+        val existing = setOf("v1")
+        val local = setOf("v1", "v2", "v3")
+        assertEquals(listOf("v2", "v3"), playlistTracksToRelink(cloud, existing, local))
+    }
+
+    @Test
+    fun playlistTracksToRelinkEmptyWhenAllPaired() {
+        assertTrue(playlistTracksToRelink(listOf("v1"), setOf("v1"), setOf("v1")).isEmpty())
+    }
+
+    @Test
+    fun playlistTracksToRelinkIgnoresCloudTracksNotLocal() {
+        // v9 está en la nube pero no en la colección local: no se puede enlazar.
+        assertEquals(
+            listOf("v1"),
+            playlistTracksToRelink(listOf("v1", "v9"), emptySet(), setOf("v1")),
+        )
+    }
+
+    @Test
+    fun playlistTracksToRelinkEmptyWhenNoLocalSongs() {
+        assertTrue(playlistTracksToRelink(listOf("v1", "v2"), emptySet(), emptySet()).isEmpty())
+    }
+
+    // CuteNovna v1.2.2: download_state / total_play_time viajan en la nube
+    // para restaurar Descargado y Más reproducidas al bajar la colección.
+    @Test
+    fun cloudSongRoundTripsDownloadStateAndTotalPlayTime() {
+        val song =
+            CloudSong(
+                user_id = "u1",
+                video_id = "v1",
+                title = "T",
+                download_state = 3,
+                total_play_time = 12345L,
+            )
+        val encoded = testJson.encodeToString(CloudSong.serializer(), song)
+        val decoded = testJson.decodeFromString(CloudSong.serializer(), encoded)
+        assertEquals(3, decoded.download_state)
+        assertEquals(12345L, decoded.total_play_time)
+    }
+
+    @Test
+    fun cloudSongDefaultsToZeroWithoutNewColumns() {
+        // Fila de antes del DDL (o nube sin las columnas): 0 = no descargada, 0 s.
+        val decoded =
+            testJson.decodeFromString(
+                CloudSong.serializer(),
+                """{"user_id":"u1","video_id":"v1","title":"T"}""",
+            )
+        assertEquals(0, decoded.download_state)
+        assertEquals(0L, decoded.total_play_time)
     }
 }
