@@ -1177,4 +1177,22 @@
     <string name="music_app_default_steps">1. Settings, Apps, YouTube, Open by default: turn off Open supported links. 2. Same in YouTube Music. 3. Tap a YouTube link, choose CuteNovna Player and Always.</string>
     <string name="music_app_default_is_default">CuteNovna Player already opens music links</string>
     <string name="music_app_default_not_default">Not the default yet. Tap to open settings.</string>
+    <!-- CuteNovna v1.2.0: account with email (cloud sync) -->
+    <string name="account">Account</string>
+    <string name="account_subtitle">Save your playlists, your collection and your history in the cloud and recover them on any phone.</string>
+    <string name="account_email">Email</string>
+    <string name="account_password">Password</string>
+    <string name="account_sign_in">Sign in</string>
+    <string name="account_sign_up">Create account</string>
+    <string name="account_no_account">No account yet? Create one</string>
+    <string name="account_have_account">Already have an account? Sign in</string>
+    <string name="account_sign_out">Sign out</string>
+    <string name="account_signed_in_as">Signed in as</string>
+    <string name="account_sync_now">Sync now</string>
+    <string name="account_sync_done">Done. Everything is saved to your account.</string>
+    <string name="account_last_sync">Last sync: %1$s</string>
+    <string name="account_email_invalid">Enter a valid email.</string>
+    <string name="account_password_short">Password must be at least 6 characters.</string>
+    <string name="account_close">Close</string>
+    <string name="account_sync_summary">Uploaded: %1$d playlists, %2$d songs, %3$d history. Downloaded: %4$d playlists, %5$d songs, %6$d history.</string>
 </resources>
