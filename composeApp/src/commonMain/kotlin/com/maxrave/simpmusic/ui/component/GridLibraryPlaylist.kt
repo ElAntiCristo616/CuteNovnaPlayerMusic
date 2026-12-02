@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -112,7 +111,7 @@ internal inline fun <reified T> GridLibraryPlaylist(
     state: LazyGridState = rememberLazyGridState(),
     noinline onScrolling: (onTop: Boolean) -> Unit = { _ -> },
     // A full-width block above the tiles, as a real grid item spanning every column — the same
-    // mechanism the create tile and the chart button below already use. A caller drawing it in a
+    // mechanism the create tile below already uses. A caller drawing it in a
     // Box over the grid instead has to reserve its height in contentPadding and translate it by
     // the scroll offset by hand, which is what left a screen-tall hole above the Wrapped tab.
     noinline header: (@Composable () -> Unit)? = null,
@@ -305,19 +304,6 @@ internal inline fun <reified T> GridLibraryPlaylist(
                             // The cell decides the width now, so the artwork follows it instead of
                             // being pinned to thumbSize and cropped by a narrower cell.
                             fillMaxWidth = true,
-                        )
-                    }
-
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        val uriHandler = LocalUriHandler.current
-                        SimpMusicChartButton(
-                            modifier =
-                                Modifier.wrapContentWidth().padding(
-                                    vertical = 16.dp,
-                                ),
-                            onClick = {
-                                uriHandler.openUri("https://chart.simpmusic.org")
-                            },
                         )
                     }
 
