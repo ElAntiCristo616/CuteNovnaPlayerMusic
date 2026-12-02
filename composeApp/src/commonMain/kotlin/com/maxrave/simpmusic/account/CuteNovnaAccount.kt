@@ -1,0 +1,511 @@
+package com.maxrave.simpmusic.account
+
+import DatabaseDao
+import com.maxrave.domain.data.entities.LocalPlaylistEntity
+import com.maxrave.domain.data.entities.SongEntity
+import com.maxrave.domain.data.entities.analytics.PlaybackEventEntity
+import com.maxrave.domain.extension.now
+import com.maxrave.domain.manager.DataStoreManager
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlin.uuid.Uuid
+
+/**
+ * CuteNovna v1.2.0: cuentas con correo para un grupo de personas.
+ *
+ * Cada persona crea SU cuenta con correo y contraseña. Sus playlists, su
+ * colección y su historial se guardan en la nube (Supabase, proyecto
+ * Valhalla — el mismo de la plataforma) y se recuperan al entrar en otro
+ * teléfono o tras reinstalar.
+ *
+ * Esto NO es el login de YouTube (Google): ese sigue oculto y desactivado.
+ * La cuenta es propia de Remy, en su Supabase. En la UI solo se ven rótulos
+ * neutros ("Cuenta", "Correo", "Contraseña"): ningún nombre de tercero.
+ *
+ * La anon key es la clave pública del proyecto (la misma que lleva la web
+ * de Valhalla): con RLS solo deja tocar las filas propias (user_id =
+ * auth.uid()). La service_role key NUNCA va en la app.
+ *
+ * Sin cuenta la app funciona igual que siempre; la cuenta es opcional.
+ * Al entrar o salir NUNCA se borran los datos locales: primero se migra,
+ * luego se sincroniza.
+ */
+object CuteNovnaAccountConfig {
+    const val SUPABASE_URL = "https://qpjhynwsizdikmkmireg.supabase.co"
+    const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwamh5bndzaXpkaWtta21pcmVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMjEzNDIsImV4cCI6MjEwOTg5NzM0Mn0.dsw059wzvgUtUIR3a1KoZ717ElpppJ5sZU50lWFS-mw"
+    const val SESSION_KEY = "cutenovna_account_session"
+    const val LAST_SYNC_KEY = "cutenovna_account_last_sync"
+    const val MAX_LIBRARY_UPLOAD = 2000
+    const val MAX_HISTORY_SYNC = 300
+}
+
+@Serializable
+private data class AuthUserJson(val id: String, val email: String? = null)
+
+@Serializable
+private data class AuthResponseJson(
+    val access_token: String? = null,
+    val refresh_token: String? = null,
+    val expires_in: Long? = null,
+    val user: AuthUserJson? = null,
+)
+
+@Serializable
+data class AccountSession(
+    val userId: String,
+    val email: String,
+    val accessToken: String,
+    val refreshToken: String,
+    val expiresAtEpochMs: Long,
+)
+
+@Serializable
+data class CloudPlaylist(
+    val user_id: String,
+    val sync_id: String,
+    val title: String,
+    val thumbnail: String? = null,
+    val track_ids: List<String> = emptyList(),
+    val updated_at: String? = null,
+)
+
+@Serializable
+data class CloudSong(
+    val user_id: String,
+    val video_id: String,
+    val title: String,
+    val artist_name: String? = null,
+    val thumbnails: String? = null,
+    val duration_seconds: Int = 0,
+    val duration: String? = null,
+    val liked: Boolean = false,
+    val video_type: String? = null,
+    val like_status: String? = null,
+    val in_library: String? = null,
+)
+
+@Serializable
+data class CloudHistory(
+    val user_id: String,
+    val video_id: String,
+    val played_at: String,
+    val listened_seconds: Long = 0,
+    val sync_id: String? = null,
+)
+
+data class SyncReport(
+    val uploadedPlaylists: Int = 0,
+    val downloadedPlaylists: Int = 0,
+    val uploadedSongs: Int = 0,
+    val downloadedSongs: Int = 0,
+    val uploadedHistory: Int = 0,
+    val downloadedHistory: Int = 0,
+    val lastSyncAtEpochMs: Long = 0,
+)
+
+/** Qué playlists de la nube faltan en local (por syncId). Pura, testeable. */
+fun playlistsToDownload(
+    cloud: List<CloudPlaylist>,
+    localSyncIds: Set<String>,
+): List<CloudPlaylist> = cloud.filter { it.sync_id !in localSyncIds }
+
+/** Qué plays de la nube faltan en local (por videoId + instante). Pura, testeable. */
+fun historyToDownload(
+    cloud: List<CloudHistory>,
+    localKeys: Set<Pair<String, String>>,
+): List<CloudHistory> = cloud.filter { (it.video_id to it.played_at) !in localKeys }
+
+/** Segundos a "m:ss", para reconstruir la duración al bajar una canción. */
+fun formatDuration(seconds: Int): String {
+    val s = seconds.coerceAtLeast(0)
+    return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
+}
+
+private val json = Json { ignoreUnknownKeys = true }
+
+class CuteNovnaAccount(
+    private val dataStoreManager: DataStoreManager,
+    private val databaseDao: DatabaseDao,
+) {
+    private val client =
+        HttpClient(CIO) {
+            expectSuccess = false
+        }
+
+    private val _session = MutableStateFlow<AccountSession?>(null)
+    val sessionState: StateFlow<AccountSession?> = _session.asStateFlow()
+
+    private var loaded = false
+
+    /** Carga la sesión guardada (si hay). Idempotente. */
+    suspend fun loadSession() {
+        if (loaded) return
+        loaded = true
+        val raw = dataStoreManager.getString(CuteNovnaAccountConfig.SESSION_KEY).first()
+        if (!raw.isNullOrBlank()) {
+            runCatching { json.decodeFromString<AccountSession>(raw) }.onSuccess {
+                _session.value = it
+            }
+        }
+    }
+
+    suspend fun lastSyncAtEpochMs(): Long =
+        dataStoreManager.getString(CuteNovnaAccountConfig.LAST_SYNC_KEY).first()?.toLongOrNull() ?: 0L
+
+    // ---------- Auth ----------
+
+    suspend fun signUp(email: String, password: String): Result<AccountSession> {
+        val body = """{"email":${json.encodeToString(email)},"password":${json.encodeToString(password)}}"""
+        val text =
+            try {
+                val response =
+                    client.post("${CuteNovnaAccountConfig.SUPABASE_URL}/auth/v1/signup") {
+                        header("apikey", CuteNovnaAccountConfig.SUPABASE_ANON_KEY)
+                        setBody(TextContent(body, ContentType.Application.Json))
+                    }
+                response.bodyAsText()
+            } catch (e: Exception) {
+                return Result.failure(IllegalStateException(spanishError(e)))
+            }
+        val auth = runCatching { json.decodeFromString<AuthResponseJson>(text) }.getOrNull()
+        val session = auth?.toSession(email)
+        if (session == null) {
+            // Confirmación de correo activa: sin sesión en la respuesta.
+            val message =
+                if (text.contains("confirmation", ignoreCase = true) || text.contains("confirm", ignoreCase = true)) {
+                    "Revisa tu correo para confirmar la cuenta y luego inicia sesión."
+                } else {
+                    spanishErrorMessage(text)
+                }
+            return Result.failure(IllegalStateException(message))
+        }
+        saveSession(session)
+        return Result.success(session)
+    }
+
+    suspend fun signIn(email: String, password: String): Result<AccountSession> {
+        val body = """{"email":${json.encodeToString(email)},"password":${json.encodeToString(password)}}"""
+        val text =
+            try {
+                val response =
+                    client.post("${CuteNovnaAccountConfig.SUPABASE_URL}/auth/v1/token?grant_type=password") {
+                        header("apikey", CuteNovnaAccountConfig.SUPABASE_ANON_KEY)
+                        setBody(TextContent(body, ContentType.Application.Json))
+                    }
+                response.bodyAsText()
+            } catch (e: Exception) {
+                return Result.failure(IllegalStateException(spanishError(e)))
+            }
+        val auth = runCatching { json.decodeFromString<AuthResponseJson>(text) }.getOrNull()
+        val session = auth?.toSession(email)
+        if (session == null) {
+            return Result.failure(IllegalStateException(spanishErrorMessage(text)))
+        }
+        saveSession(session)
+        return Result.success(session)
+    }
+
+    suspend fun signOut() {
+        val token = _session.value?.accessToken
+        if (token != null) {
+            runCatching {
+                client.post("${CuteNovnaAccountConfig.SUPABASE_URL}/auth/v1/logout") {
+                    header("apikey", CuteNovnaAccountConfig.SUPABASE_ANON_KEY)
+                    header("Authorization", "Bearer $token")
+                }
+            }
+        }
+        dataStoreManager.putString(CuteNovnaAccountConfig.SESSION_KEY, "")
+        _session.value = null
+    }
+
+    private suspend fun saveSession(session: AccountSession) {
+        dataStoreManager.putString(
+            CuteNovnaAccountConfig.SESSION_KEY,
+            json.encodeToString(session),
+        )
+        _session.value = session
+    }
+
+    private fun AuthResponseJson.toSession(email: String): AccountSession? {
+        val token = access_token ?: return null
+        val refresh = refresh_token ?: return null
+        val userId = user?.id ?: return null
+        val expiresIn = expires_in ?: 3600L
+        return AccountSession(
+            userId = userId,
+            email = email,
+            accessToken = token,
+            refreshToken = refresh,
+            expiresAtEpochMs = Clock.System.now().toEpochMilliseconds() + expiresIn * 1000L,
+        )
+    }
+
+    /** Sesión válida; refresca el token si caducó. Null si no hay sesión. */
+    suspend fun validSession(): AccountSession? {
+        loadSession()
+        val session = _session.value ?: return null
+        val now = Clock.System.now().toEpochMilliseconds()
+        if (session.expiresAtEpochMs > now + 60_000L) return session
+        // Refrescar.
+        val body = """{"refresh_token":${json.encodeToString(session.refreshToken)}}"""
+        val text =
+            try {
+                val response =
+                    client.post("${CuteNovnaAccountConfig.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token") {
+                        header("apikey", CuteNovnaAccountConfig.SUPABASE_ANON_KEY)
+                        setBody(TextContent(body, ContentType.Application.Json))
+                    }
+                response.bodyAsText()
+            } catch (_: Exception) {
+                return null
+            }
+        val auth = runCatching { json.decodeFromString<AuthResponseJson>(text) }.getOrNull()
+        val refreshed = auth?.toSession(session.email) ?: return null
+        saveSession(refreshed)
+        return refreshed
+    }
+
+    // ---------- PostgREST ----------
+
+    private suspend fun authedGet(path: String, session: AccountSession): String {
+        val response =
+            client.get("${CuteNovnaAccountConfig.SUPABASE_URL}/rest/v1/$path") {
+                header("apikey", CuteNovnaAccountConfig.SUPABASE_ANON_KEY)
+                header("Authorization", "Bearer ${session.accessToken}")
+            }
+        val text = response.bodyAsText()
+        if (response.status != HttpStatusCode.OK) throw IllegalStateException(spanishErrorMessage(text))
+        return text
+    }
+
+    private suspend fun upsertRows(
+        table: String,
+        onConflict: String,
+        rows: List<String>,
+        session: AccountSession,
+    ) {
+        for (chunk in rows.chunked(100)) {
+            val body = "[${chunk.joinToString(",")}]"
+            val response =
+                client.post("${CuteNovnaAccountConfig.SUPABASE_URL}/rest/v1/$table?on_conflict=$onConflict") {
+                    header("apikey", CuteNovnaAccountConfig.SUPABASE_ANON_KEY)
+                    header("Authorization", "Bearer ${session.accessToken}")
+                    header("Prefer", "resolution=merge-duplicates")
+                    setBody(TextContent(body, ContentType.Application.Json))
+                }
+            if (response.status != HttpStatusCode.Created && response.status != HttpStatusCode.OK && response.status != HttpStatusCode.NoContent) {
+                throw IllegalStateException(spanishErrorMessage(response.bodyAsText()))
+            }
+        }
+    }
+
+    // ---------- Sincronización ----------
+
+    /**
+     * Sube lo local y baja lo de la nube. Nunca borra datos locales: la bajada
+     * solo inserta lo que falta (por syncId / videoId / instante) y la subida
+     * es upsert por las mismas claves. Al entrar en limpio restaura todo.
+     */
+    suspend fun syncNow(): Result<SyncReport> {
+        val session = validSession() ?: return Result.failure(IllegalStateException("Inicia sesión primero."))
+        return runCatching {
+            var uploadedPlaylists = 0
+            var downloadedPlaylists = 0
+            var uploadedSongs = 0
+            var downloadedSongs = 0
+            var uploadedHistory = 0
+            var downloadedHistory = 0
+
+            // --- Subir playlists (con sus canciones en orden) ---
+            val localPlaylists = databaseDao.getAllLocalPlaylists(CuteNovnaAccountConfig.MAX_LIBRARY_UPLOAD, 0)
+            val playlistRows = mutableListOf<String>()
+            for (playlist in localPlaylists) {
+                val syncId =
+                    playlist.syncId ?: Uuid.random().toString().also {
+                        databaseDao.setLocalPlaylistSyncId(playlist.id, it)
+                    }
+                val trackIds =
+                    databaseDao.getPlaylistPairSong(playlist.id, 1000, 0).map { it.songId }
+                val row =
+                    """{"user_id":${json.encodeToString(session.userId)},"sync_id":${json.encodeToString(syncId)},"title":${json.encodeToString(playlist.title)},"thumbnail":${json.encodeToString(playlist.thumbnail)},"track_ids":${json.encodeToString(trackIds)},"updated_at":${json.encodeToString(now().toInstant(TimeZone.UTC).toString())}}"""
+                playlistRows.add(row)
+                uploadedPlaylists++
+            }
+            if (playlistRows.isNotEmpty()) {
+                upsertRows("music_playlists", "sync_id", playlistRows, session)
+            }
+
+            // --- Subir colección (toda la tabla de canciones) ---
+            val songs = databaseDao.getAllSongs(CuteNovnaAccountConfig.MAX_LIBRARY_UPLOAD)
+            val songRows =
+                songs.map { song ->
+                    """{"user_id":${json.encodeToString(session.userId)},"video_id":${json.encodeToString(song.videoId)},"title":${json.encodeToString(song.title)},"artist_name":${json.encodeToString(song.artistName)},"thumbnails":${json.encodeToString(song.thumbnails)},"duration_seconds":${song.durationSeconds},"duration":${json.encodeToString(song.duration)},"liked":${song.liked},"video_type":${json.encodeToString(song.videoType)},"like_status":${json.encodeToString(song.likeStatus)},"in_library":${json.encodeToString(song.inLibrary.toInstant(TimeZone.UTC).toString())}}"""
+                }
+            if (songRows.isNotEmpty()) {
+                upsertRows("music_library", "user_id,video_id", songRows, session)
+                uploadedSongs = songRows.size
+            }
+
+            // --- Subir historial reciente ---
+            val events = databaseDao.getPlaybackEventsByOffset(0, CuteNovnaAccountConfig.MAX_HISTORY_SYNC)
+            val historyRows =
+                events.map { event ->
+                    """{"user_id":${json.encodeToString(session.userId)},"video_id":${json.encodeToString(event.videoId)},"played_at":${json.encodeToString(event.timestamp.toInstant(TimeZone.UTC).toString())},"listened_seconds":${event.listenedSecond},"sync_id":${json.encodeToString(event.syncId)}}"""
+                }
+            if (historyRows.isNotEmpty()) {
+                upsertRows("music_history", "user_id,video_id,played_at", historyRows, session)
+                uploadedHistory = historyRows.size
+            }
+
+            // --- Bajar playlists que faltan ---
+            val cloudPlaylists =
+                json.decodeFromString<List<CloudPlaylist>>(
+                    authedGet(
+                        "music_playlists?select=*&user_id=eq.${session.userId}&order=updated_at.desc",
+                        session,
+                    ),
+                )
+            val localSyncIds = localPlaylists.mapNotNull { it.syncId }.toSet()
+            for (cloud in playlistsToDownload(cloudPlaylists, localSyncIds)) {
+                // Solo canciones que ya existen en local (la tabla de pares exige
+                // que la canción esté en `song`): la colección baja justo después.
+                val knownIds = cloud.track_ids.filter { databaseDao.getSong(it) != null }
+                val entity =
+                    LocalPlaylistEntity(
+                        title = cloud.title,
+                        thumbnail = cloud.thumbnail,
+                        tracks = knownIds,
+                        syncId = cloud.sync_id,
+                    )
+                val newId = databaseDao.insertLocalPlaylistWithTracks(entity, knownIds)
+                if (newId != -1L) downloadedPlaylists++
+            }
+
+            // --- Bajar colección que falta ---
+            val cloudSongs =
+                json.decodeFromString<List<CloudSong>>(
+                    authedGet(
+                        "music_library?select=*&user_id=eq.${session.userId}&limit=${CuteNovnaAccountConfig.MAX_LIBRARY_UPLOAD}",
+                        session,
+                    ),
+                )
+            val toInsert = mutableListOf<SongEntity>()
+            for (cloud in cloudSongs) {
+                if (databaseDao.getSong(cloud.video_id) != null) continue
+                toInsert.add(cloud.toSongEntity())
+                downloadedSongs++
+            }
+            if (toInsert.isNotEmpty()) databaseDao.insertSongs(toInsert)
+
+            // --- Bajar historial que falta (como plays de este teléfono) ---
+            val cloudHistory =
+                json.decodeFromString<List<CloudHistory>>(
+                    authedGet(
+                        "music_history?select=*&user_id=eq.${session.userId}&order=played_at.desc&limit=${CuteNovnaAccountConfig.MAX_HISTORY_SYNC}",
+                        session,
+                    ),
+                )
+            val localKeys =
+                databaseDao.getPlaybackEventsByOffset(0, 1000).map {
+                    it.videoId to it.timestamp.toInstant(TimeZone.UTC).toString()
+                }.toSet()
+            for (cloud in historyToDownload(cloudHistory, localKeys)) {
+                val playedAt =
+                    runCatching { Instant.parse(cloud.played_at).toLocalDateTime(TimeZone.UTC) }.getOrNull()
+                        ?: continue
+                databaseDao.insertPlaybackEvent(
+                    PlaybackEventEntity(
+                        timestamp = playedAt,
+                        videoId = cloud.video_id,
+                        listenedSecond = cloud.listened_seconds,
+                        syncId = cloud.sync_id ?: Uuid.random().toString(),
+                        deviceId = null,
+                    ),
+                )
+                downloadedHistory++
+            }
+
+            val nowMs = Clock.System.now().toEpochMilliseconds()
+            dataStoreManager.putString(CuteNovnaAccountConfig.LAST_SYNC_KEY, nowMs.toString())
+            SyncReport(
+                uploadedPlaylists = uploadedPlaylists,
+                downloadedPlaylists = downloadedPlaylists,
+                uploadedSongs = uploadedSongs,
+                downloadedSongs = downloadedSongs,
+                uploadedHistory = uploadedHistory,
+                downloadedHistory = downloadedHistory,
+                lastSyncAtEpochMs = nowMs,
+            )
+        }
+    }
+
+    private fun CloudSong.toSongEntity(): SongEntity {
+        val artists =
+            artist_name?.let {
+                runCatching { json.decodeFromString<List<String>>(it) }.getOrNull()
+            } ?: emptyList()
+        val seconds = duration_seconds
+        return SongEntity(
+            videoId = video_id,
+            artistName = artists.ifEmpty { null },
+            duration = duration ?: formatDuration(seconds),
+            durationSeconds = seconds,
+            isAvailable = true,
+            isExplicit = false,
+            likeStatus = like_status ?: if (liked) "LIKE" else "INDIFFERENT",
+            thumbnails = thumbnails,
+            title = title,
+            videoType = video_type ?: "MUSIC_VIDEO_TYPE_ATV",
+            category = null,
+            resultType = null,
+            liked = liked,
+            inLibrary =
+                in_library?.let {
+                    runCatching { Instant.parse(it).toLocalDateTime(TimeZone.UTC) }.getOrNull()
+                } ?: now(),
+        )
+    }
+
+    /** Errores de red / Supabase en español claro. */
+    fun spanishError(e: Throwable): String {
+        val message = e.message ?: ""
+        return when {
+            message.contains("Unable to resolve host", ignoreCase = true) ||
+                message.contains("Failed to connect", ignoreCase = true) ||
+                message.contains("timeout", ignoreCase = true) -> "Sin conexión a internet. Inténtalo de nuevo."
+            else -> spanishErrorMessage(message)
+        }
+    }
+
+    private fun spanishErrorMessage(body: String): String =
+        when {
+            body.contains("Invalid login credentials", ignoreCase = true) -> "Correo o contraseña incorrectos."
+            body.contains("User already registered", ignoreCase = true) -> "Ese correo ya tiene una cuenta. Inicia sesión."
+            body.contains("Password should be at least 6 characters", ignoreCase = true) -> "La contraseña debe tener al menos 6 caracteres."
+            body.contains("Email rate limit exceeded", ignoreCase = true) -> "Demasiados intentos. Espera un momento e inténtalo de nuevo."
+            body.contains("Email not confirmed", ignoreCase = true) -> "Revisa tu correo para confirmar la cuenta y luego inicia sesión."
+            body.contains("Invalid email", ignoreCase = true) -> "Ese correo no es válido."
+            else -> "Algo falló. Inténtalo de nuevo."
+        }
+}
