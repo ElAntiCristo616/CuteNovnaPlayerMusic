@@ -2,6 +2,7 @@ package com.maxrave.simpmusic.account
 
 import DatabaseDao
 import com.maxrave.domain.data.entities.LocalPlaylistEntity
+import com.maxrave.domain.data.entities.PairSongLocalPlaylist
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.data.entities.analytics.PlaybackEventEntity
 import com.maxrave.domain.extension.now
@@ -107,6 +108,12 @@ data class CloudSong(
     val video_type: String? = null,
     val like_status: String? = null,
     val in_library: String? = null,
+    // CuteNovna v1.2.2: estado de descarga (3 = descargada) y tiempo total
+    // reproducido, para que Favorito/Más reproducidas/Descargado/Cached se
+    // restauren al bajar la colección. Requiere las columnas nuevas en
+    // music_library (DDL: download_state integer, total_play_time bigint).
+    val download_state: Int = 0,
+    val total_play_time: Long = 0L,
 )
 
 @Serializable
@@ -139,6 +146,14 @@ fun historyToDownload(
     cloud: List<CloudHistory>,
     localKeys: Set<Pair<String, String>>,
 ): List<CloudHistory> = cloud.filter { (it.video_id to it.played_at) !in localKeys }
+
+/** Qué pistas de una playlist de la nube faltan por enlazar en local: están en la
+ * colección local pero no tienen par en la playlist. Pura, testeable. */
+fun playlistTracksToRelink(
+    cloudTrackIds: List<String>,
+    existingPairSongIds: Set<String>,
+    localSongIds: Set<String>,
+): List<String> = cloudTrackIds.filter { it in localSongIds && it !in existingPairSongIds }
 
 /** Segundos a "m:ss", para reconstruir la duración al bajar una canción. */
 fun formatDuration(seconds: Int): String {
@@ -388,11 +403,16 @@ class CuteNovnaAccount(
                 if (page.size < CuteNovnaAccountConfig.CLOUD_PAGE_SIZE) break
             }
             val playlistRows = mutableListOf<String>()
+            // CuteNovna v1.2.2: las entidades en memoria conservan syncId null
+            // aunque la fila ya lo tenga — registrar cada syncId asignado para
+            // que la bajada no vuelva a bajar la playlist recién subida.
+            val uploadedSyncIds = mutableSetOf<String>()
             for (playlist in localPlaylists) {
                 val syncId =
                     playlist.syncId ?: Uuid.random().toString().also {
                         databaseDao.setLocalPlaylistSyncId(playlist.id, it)
                     }
+                uploadedSyncIds += syncId
                 // Todas las canciones de la lista, de 1.000 en 1.000 (una
                 // lista puede tener más de 1.000 canciones).
                 val trackIds = mutableListOf<String>()
@@ -431,7 +451,7 @@ class CuteNovnaAccount(
             }
             val songRows =
                 songs.map { song ->
-                    """{"user_id":${json.encodeToString(session.userId)},"video_id":${json.encodeToString(song.videoId)},"title":${json.encodeToString(song.title)},"artist_name":${json.encodeToString(song.artistName)},"thumbnails":${json.encodeToString(song.thumbnails)},"duration_seconds":${song.durationSeconds},"duration":${json.encodeToString(song.duration)},"liked":${song.liked},"video_type":${json.encodeToString(song.videoType)},"like_status":${json.encodeToString(song.likeStatus)},"in_library":${json.encodeToString(song.inLibrary.toInstant(TimeZone.UTC).toString())}}"""
+                    """{"user_id":${json.encodeToString(session.userId)},"video_id":${json.encodeToString(song.videoId)},"title":${json.encodeToString(song.title)},"artist_name":${json.encodeToString(song.artistName)},"thumbnails":${json.encodeToString(song.thumbnails)},"duration_seconds":${song.durationSeconds},"duration":${json.encodeToString(song.duration)},"liked":${song.liked},"video_type":${json.encodeToString(song.videoType)},"like_status":${json.encodeToString(song.likeStatus)},"in_library":${json.encodeToString(song.inLibrary.toInstant(TimeZone.UTC).toString())},"download_state":${song.downloadState},"total_play_time":${song.totalPlayTime}}"""
                 }
             if (songRows.isNotEmpty()) {
                 upsertRows("music_library", "user_id,video_id", songRows, session)
@@ -460,29 +480,6 @@ class CuteNovnaAccount(
                 uploadedHistory = historyRows.size
             }
 
-            // --- Bajar playlists que faltan ---
-            val cloudPlaylists =
-                authedGetAll<CloudPlaylist>(
-                    "music_playlists?select=*&user_id=eq.${session.userId}&order=updated_at.desc",
-                    session,
-                    CuteNovnaAccountConfig.MAX_LIBRARY_SYNC,
-                ) { json.decodeFromString<List<CloudPlaylist>>(it) }
-            val localSyncIds = localPlaylists.mapNotNull { it.syncId }.toSet()
-            for (cloud in playlistsToDownload(cloudPlaylists, localSyncIds)) {
-                // Solo canciones que ya existen en local (la tabla de pares exige
-                // que la canción esté en `song`): la colección baja justo después.
-                val knownIds = cloud.track_ids.filter { databaseDao.getSong(it) != null }
-                val entity =
-                    LocalPlaylistEntity(
-                        title = cloud.title,
-                        thumbnail = cloud.thumbnail,
-                        tracks = knownIds,
-                        syncId = cloud.sync_id,
-                    )
-                val newId = databaseDao.insertLocalPlaylistWithTracks(entity, knownIds)
-                if (newId != -1L) downloadedPlaylists++
-            }
-
             // --- Bajar colección que falta ---
             val cloudSongs =
                 authedGetAll<CloudSong>(
@@ -497,6 +494,81 @@ class CuteNovnaAccount(
                 downloadedSongs++
             }
             if (toInsert.isNotEmpty()) databaseDao.insertSongs(toInsert)
+
+            // --- Bajar playlists que faltan ---
+            val cloudPlaylists =
+                authedGetAll<CloudPlaylist>(
+                    "music_playlists?select=*&user_id=eq.${session.userId}&order=updated_at.desc",
+                    session,
+                    CuteNovnaAccountConfig.MAX_LIBRARY_SYNC,
+                ) { json.decodeFromString<List<CloudPlaylist>>(it) }
+            val localSyncIds = localPlaylists.mapNotNull { it.syncId }.toSet() + uploadedSyncIds
+            for (cloud in playlistsToDownload(cloudPlaylists, localSyncIds)) {
+                // La colección ya bajó justo antes, así que las canciones de la
+                // lista ya existen en local (la tabla de pares exige que la
+                // canción esté en `song`).
+                val knownIds = cloud.track_ids.filter { databaseDao.getSong(it) != null }
+                val entity =
+                    LocalPlaylistEntity(
+                        title = cloud.title,
+                        thumbnail = cloud.thumbnail,
+                        tracks = knownIds,
+                        syncId = cloud.sync_id,
+                    )
+                val newId = databaseDao.insertLocalPlaylistWithTracks(entity, knownIds)
+                if (newId != -1L) downloadedPlaylists++
+            }
+
+            // --- Reparar playlists que quedaron con 0 canciones ---
+            // Una playlist bajada en v1.2.1 (cuando la colección bajaba
+            // DESPUÉS que las playlists) quedó guardada sin pares aunque la
+            // nube sí tenga sus canciones. Relinkar lo que falte, sin borrar
+            // nada: solo se agregan pares que no existen.
+            val localIdBySyncId = mutableMapOf<String, Long>()
+            run {
+                var offset = 0
+                while (true) {
+                    val page = databaseDao.getAllLocalPlaylists(CuteNovnaAccountConfig.CLOUD_PAGE_SIZE, offset)
+                    if (page.isEmpty()) break
+                    page.forEach { it.syncId?.let { syncId -> localIdBySyncId[syncId] = it.id } }
+                    offset += page.size
+                    if (page.size < CuteNovnaAccountConfig.CLOUD_PAGE_SIZE) break
+                }
+            }
+            val localSongIds = mutableSetOf<String>()
+            run {
+                var offset = 0
+                while (localSongIds.size < CuteNovnaAccountConfig.MAX_LIBRARY_SYNC) {
+                    val page = databaseDao.getAllSongsPaged(CuteNovnaAccountConfig.CLOUD_PAGE_SIZE, offset)
+                    if (page.isEmpty()) break
+                    localSongIds += page.map { it.videoId }
+                    offset += page.size
+                    if (page.size < CuteNovnaAccountConfig.CLOUD_PAGE_SIZE) break
+                }
+            }
+            for (cloud in cloudPlaylists) {
+                val localId = localIdBySyncId[cloud.sync_id] ?: continue
+                val existingPairs = databaseDao.getPlaylistPairSong(localId, CuteNovnaAccountConfig.MAX_LIBRARY_SYNC, 0)
+                val existingIds = existingPairs.map { it.songId }.toSet()
+                val missing = playlistTracksToRelink(cloud.track_ids, existingIds, localSongIds)
+                if (missing.isEmpty()) continue
+                val maxPosition = databaseDao.getNewestPlaylistPairSong(localId)?.position ?: -1
+                missing.forEachIndexed { index, videoId ->
+                    runCatching {
+                        databaseDao.insertPairSongLocalPlaylist(
+                            PairSongLocalPlaylist(
+                                playlistId = localId,
+                                songId = videoId,
+                                position = maxPosition + 1 + index,
+                                inPlaylist = now(),
+                            ),
+                        )
+                    }
+                }
+                runCatching {
+                    databaseDao.updateLocalPlaylistTracks(existingPairs.map { it.songId } + missing, localId)
+                }
+            }
 
             // --- Bajar historial que falta (como plays de este teléfono) ---
             val cloudHistory =
@@ -574,6 +646,8 @@ class CuteNovnaAccount(
             category = null,
             resultType = null,
             liked = liked,
+            downloadState = download_state,
+            totalPlayTime = total_play_time,
             inLibrary =
                 in_library?.let {
                     runCatching { Instant.parse(it).toLocalDateTime(TimeZone.UTC) }.getOrNull()
