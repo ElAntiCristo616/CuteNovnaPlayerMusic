@@ -1187,6 +1187,7 @@
     <string name="account_no_account">No account yet? Create one</string>
     <string name="account_have_account">Already have an account? Sign in</string>
     <string name="account_sign_out">Sign out</string>
+    <string name="account_signed_in_subtitle">Tap to sync or sign out.</string>
     <string name="account_signed_in_as">Signed in as</string>
     <string name="account_sync_now">Sync now</string>
     <string name="account_sync_done">Done. Everything is saved to your account.</string>
