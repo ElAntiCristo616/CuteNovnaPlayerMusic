@@ -105,7 +105,10 @@ import com.maxrave.domain.extension.now
 import com.maxrave.domain.data.model.lyrics.RomanizationDictionaryState
 import com.maxrave.domain.data.model.lyrics.RomanizationLanguage
 import com.maxrave.domain.data.model.librarysync.LibrarySyncProblem
+import DatabaseDao
 import com.maxrave.domain.manager.DataStoreManager
+import com.maxrave.simpmusic.account.CuteNovnaAccount
+import com.maxrave.simpmusic.ui.component.AccountDialog
 import com.maxrave.domain.manager.DataStoreManager.Values.TRUE
 import com.maxrave.domain.repository.ImportProgress
 import com.maxrave.domain.utils.LocalResource
@@ -341,6 +344,9 @@ import simpmusic.composeapp.generated.resources.login_sync_android_description
 import simpmusic.composeapp.generated.resources.login_sync_android_title
 import simpmusic.composeapp.generated.resources.login_sync_desktop_description
 import simpmusic.composeapp.generated.resources.login_sync_desktop_title
+import simpmusic.composeapp.generated.resources.account
+import simpmusic.composeapp.generated.resources.account_signed_in_subtitle
+import simpmusic.composeapp.generated.resources.account_subtitle
 import simpmusic.composeapp.generated.resources.login_sync_section
 import simpmusic.composeapp.generated.resources.lrclib
 import simpmusic.composeapp.generated.resources.lyrics
@@ -680,12 +686,28 @@ fun SettingScreen(
     var showLibrarySyncDialog by rememberSaveable {
         mutableStateOf(false)
     }
+    var showAccountDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+    // CuteNovna v1.2.0: cuenta con correo (nube propia). Sin módulo DI nuevo:
+    // se construye con lo que Koin ya da (DataStoreManager + DatabaseDao).
+    val dataStoreManager: DataStoreManager = koinInject()
+    val databaseDao: DatabaseDao = koinInject()
+    val cutenovnaAccount =
+        remember(dataStoreManager, databaseDao) {
+            CuteNovnaAccount(dataStoreManager, databaseDao)
+        }
+    val accountSession by cutenovnaAccount.sessionState.collectAsStateWithLifecycle()
     var showThirdPartyLibraries by rememberSaveable {
         mutableStateOf(false)
     }
 
     LaunchedEffect(true) {
         viewModel.getAllGoogleAccount()
+    }
+
+    LaunchedEffect(true) {
+        cutenovnaAccount.loadSession()
     }
 
     LaunchedEffect(true) {
@@ -770,6 +792,19 @@ fun SettingScreen(
                     )
                     // Above every section, and inside item 0 rather than an item of its own, for the
                     // glow reason above.
+                    // CuteNovna v1.2.0: cuenta con correo para guardar playlists,
+                    // colección e historial en la nube. No es el login de YouTube:
+                    // ese sigue oculto y aparte, como siempre.
+                    SettingGroup(title = stringResource(Res.string.account)) {
+                        SettingItem(
+                            title = accountSession?.email ?: stringResource(Res.string.account),
+                            subtitle =
+                                stringResource(
+                                    if (accountSession != null) Res.string.account_signed_in_subtitle else Res.string.account_subtitle,
+                                ),
+                            onClick = { showAccountDialog = true },
+                        )
+                    }
                     SettingGroup(
                         title = stringResource(Res.string.login_sync_section),
                         modifier = Modifier.onSizeChanged { devicesGroupHeightPx = it.height },
@@ -2939,6 +2974,9 @@ fun SettingScreen(
     }
     if (showLibrarySyncDialog) {
         LibrarySyncDialog(onDismiss = { showLibrarySyncDialog = false })
+    }
+    if (showAccountDialog) {
+        AccountDialog(account = cutenovnaAccount, onDismiss = { showAccountDialog = false })
     }
     if (showYouTubeAccountDialog) {
         BasicAlertDialog(
