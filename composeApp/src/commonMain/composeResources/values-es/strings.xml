@@ -743,6 +743,7 @@
     <string name="account_no_account">¿No tienes cuenta? Crear una</string>
     <string name="account_have_account">¿Ya tienes cuenta? Iniciar sesión</string>
     <string name="account_sign_out">Cerrar sesión</string>
+    <string name="account_signed_in_subtitle">Toca para sincronizar o cerrar sesión.</string>
     <string name="account_signed_in_as">Sesión iniciada como</string>
     <string name="account_sync_now">Sincronizar ahora</string>
     <string name="account_sync_done">Listo. Todo guardado en tu cuenta.</string>
