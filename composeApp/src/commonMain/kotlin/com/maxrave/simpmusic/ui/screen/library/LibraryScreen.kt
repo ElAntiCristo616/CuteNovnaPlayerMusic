@@ -57,8 +57,11 @@ import com.maxrave.common.LibraryChipType
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.data.model.taste.TasteProfile
 import com.maxrave.domain.utils.LocalResource
+import DatabaseDao
+import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.Platform
+import com.maxrave.simpmusic.account.CuteNovnaAccount
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
@@ -68,6 +71,7 @@ import com.maxrave.simpmusic.extension.isScrollingUp
 import com.maxrave.simpmusic.extension.mouseDragScroll
 import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.getPlatform
+import com.maxrave.simpmusic.ui.component.AccountDialog
 import com.maxrave.simpmusic.ui.component.AddToPlaylistModalBottomSheet
 import com.maxrave.simpmusic.ui.component.Chip
 import com.maxrave.simpmusic.ui.component.CreateLocalPlaylistSheet
@@ -86,6 +90,7 @@ import com.maxrave.simpmusic.ui.component.selection.SongSelectionTopAppBar
 import com.maxrave.simpmusic.ui.component.selection.rememberSongSelectionState
 import com.maxrave.simpmusic.ui.icon.Groups
 import com.maxrave.simpmusic.ui.icon.PeopleAlt
+import com.maxrave.simpmusic.ui.icon.Person
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.home.ListenTogetherDestination
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
@@ -175,6 +180,18 @@ fun LibraryScreen(
         mutableStateOf(0.dp)
     }
     var showAddSheet by remember { mutableStateOf(false) }
+
+    // CuteNovna v1.2.1: la cuenta vive aquí (Biblioteca), no en Ajustes:
+    // SettingScreen no tiene llamador desde v1.0.2 y el diálogo solo vivía ahí.
+    var showAccountDialog by rememberSaveable { mutableStateOf(false) }
+    // CuteNovna v1.2.0: cuenta con correo (nube propia). Sin módulo DI nuevo:
+    // se construye con lo que Koin ya da (DataStoreManager + DatabaseDao).
+    val dataStoreManager: DataStoreManager = koinInject()
+    val databaseDao: DatabaseDao = koinInject()
+    val cutenovnaAccount =
+        remember(dataStoreManager, databaseDao) {
+            CuteNovnaAccount(dataStoreManager, databaseDao)
+        }
 
     LaunchedEffect(nowPlaying) {
         Logger.w("LibraryScreen", "Check nowPlaying: $nowPlaying")
@@ -497,6 +514,11 @@ fun LibraryScreen(
             // The Library bar had no actions slot at all — added for the Listen Together entry,
             // which the design canvas puts on Home AND Library.
             actions = {
+                RippleIconButton(
+                    imageVector = SimpIcons.Person,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    onClick = { showAccountDialog = true },
+                )
                 ListenTogetherIconButton { navController.navigate(ListenTogetherDestination) }
             },
         )
@@ -604,6 +626,9 @@ fun LibraryScreen(
                 },
                 onYTPlaylistClick = {},
             )
+        }
+        if (showAccountDialog) {
+            AccountDialog(account = cutenovnaAccount, onDismiss = { showAccountDialog = false })
         }
     }
 }
