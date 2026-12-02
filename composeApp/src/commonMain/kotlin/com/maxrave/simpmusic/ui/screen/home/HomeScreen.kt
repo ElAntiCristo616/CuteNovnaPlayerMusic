@@ -460,7 +460,13 @@ fun HomeScreen(
                                                     val placeable =
                                                         measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                                                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
-                                                }.angledGradientBackground(listOf(animatedColor, pageBackground), 25f),
+                                                }.angledGradientBackground(
+                                                    listOf(
+                                                        animatedColor.copy(alpha = 0.55f),
+                                                        pageBackground.copy(alpha = 0.0f),
+                                                    ),
+                                                    25f,
+                                                ),
                                     ) {
                                         if (headerImage != null && !headerImageFailed) {
                                             AsyncImage(
@@ -482,7 +488,7 @@ fun HomeScreen(
                                             Box(
                                                 Modifier
                                                     .fillMaxSize()
-                                                    .angledGradientBackground(listOf(pageBackground.copy(alpha = 0.6f), pageBackground), 25f),
+                                                    .angledGradientBackground(listOf(pageBackground.copy(alpha = 0.35f), pageBackground.copy(alpha = 0.0f)), 25f),
                                             )
                                         }
                                         Box(
@@ -494,7 +500,7 @@ fun HomeScreen(
                                                     // dropped off in one short step.
                                                     .fillMaxHeight(0.6f)
                                                     .align(Alignment.BottomCenter)
-                                                    .background(artworkScrimBrush(pageBackground)),
+                                                    .background(artworkScrimBrush(pageBackground.copy(alpha = 0.45f))),
                                         )
                                     }
                                 }
