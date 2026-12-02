@@ -55,8 +55,13 @@ object CuteNovnaAccountConfig {
     const val SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwamh5bndzaXpkaWtta21pcmVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMjEzNDIsImV4cCI6MjEwOTg5NzM0Mn0.dsw059wzvgUtUIR3a1KoZ717ElpppJ5sZU50lWFS-mw"
     const val SESSION_KEY = "cutenovna_account_session"
     const val LAST_SYNC_KEY = "cutenovna_account_last_sync"
-    const val MAX_LIBRARY_UPLOAD = 2000
-    const val MAX_HISTORY_SYNC = 300
+    // Escala esperada (v1.2.1): como mucho ~50 usuarios, hasta 10.000
+    // canciones por usuario. PostgREST devuelve como máximo 1.000 filas por
+    // consulta, así que la sincronización pagina de 1.000 en 1.000, en subida
+    // y en bajada, hasta estos topes totales (no son límites por página).
+    const val CLOUD_PAGE_SIZE = 1000
+    const val MAX_LIBRARY_SYNC = 10000
+    const val MAX_HISTORY_SYNC = 10000
 }
 
 @Serializable
@@ -299,6 +304,37 @@ class CuteNovnaAccount(
         return text
     }
 
+    /**
+     * Baja TODAS las filas de una consulta PostgREST, de 1.000 en 1.000
+     * (PostgREST corta cada respuesta en 1.000 filas aunque no se pida
+     * límite). Para al llegar a [maxTotal] o cuando una página viene corta.
+     * El [basePath] ya lleva sus parámetros tras '?'; aquí se añaden
+     * limit/offset.
+     */
+    private suspend fun <T> authedGetAll(
+        basePath: String,
+        session: AccountSession,
+        maxTotal: Int,
+        decode: (String) -> List<T>,
+    ): List<T> {
+        val out = mutableListOf<T>()
+        var offset = 0
+        while (out.size < maxTotal) {
+            val page =
+                decode(
+                    authedGet(
+                        "$basePath&limit=${CuteNovnaAccountConfig.CLOUD_PAGE_SIZE}&offset=$offset",
+                        session,
+                    ),
+                )
+            if (page.isEmpty()) break
+            out += page
+            if (page.size < CuteNovnaAccountConfig.CLOUD_PAGE_SIZE) break
+            offset += CuteNovnaAccountConfig.CLOUD_PAGE_SIZE
+        }
+        return out.take(maxTotal)
+    }
+
     private suspend fun upsertRows(
         table: String,
         onConflict: String,
@@ -338,15 +374,39 @@ class CuteNovnaAccount(
             var downloadedHistory = 0
 
             // --- Subir playlists (con sus canciones en orden) ---
-            val localPlaylists = databaseDao.getAllLocalPlaylists(CuteNovnaAccountConfig.MAX_LIBRARY_UPLOAD, 0)
+            // Todas las playlists locales, de 1.000 en 1.000 (la lista se
+            // reutiliza abajo para saber qué falta por bajar).
+            val localPlaylists = mutableListOf<LocalPlaylistEntity>()
+            while (true) {
+                val page =
+                    databaseDao.getAllLocalPlaylists(
+                        CuteNovnaAccountConfig.CLOUD_PAGE_SIZE,
+                        localPlaylists.size,
+                    )
+                if (page.isEmpty()) break
+                localPlaylists += page
+                if (page.size < CuteNovnaAccountConfig.CLOUD_PAGE_SIZE) break
+            }
             val playlistRows = mutableListOf<String>()
             for (playlist in localPlaylists) {
                 val syncId =
                     playlist.syncId ?: Uuid.random().toString().also {
                         databaseDao.setLocalPlaylistSyncId(playlist.id, it)
                     }
-                val trackIds =
-                    databaseDao.getPlaylistPairSong(playlist.id, 1000, 0).map { it.songId }
+                // Todas las canciones de la lista, de 1.000 en 1.000 (una
+                // lista puede tener más de 1.000 canciones).
+                val trackIds = mutableListOf<String>()
+                while (true) {
+                    val page =
+                        databaseDao.getPlaylistPairSong(
+                            playlist.id,
+                            CuteNovnaAccountConfig.CLOUD_PAGE_SIZE,
+                            trackIds.size,
+                        )
+                    if (page.isEmpty()) break
+                    trackIds += page.map { it.songId }
+                    if (page.size < CuteNovnaAccountConfig.CLOUD_PAGE_SIZE) break
+                }
                 val row =
                     """{"user_id":${json.encodeToString(session.userId)},"sync_id":${json.encodeToString(syncId)},"title":${json.encodeToString(playlist.title)},"thumbnail":${json.encodeToString(playlist.thumbnail)},"track_ids":${json.encodeToString(trackIds)},"updated_at":${json.encodeToString(now().toInstant(TimeZone.UTC).toString())}}"""
                 playlistRows.add(row)
@@ -357,7 +417,18 @@ class CuteNovnaAccount(
             }
 
             // --- Subir colección (toda la tabla de canciones) ---
-            val songs = databaseDao.getAllSongs(CuteNovnaAccountConfig.MAX_LIBRARY_UPLOAD)
+            // De 1.000 en 1.000, hasta 10.000 canciones.
+            val songs = mutableListOf<SongEntity>()
+            while (songs.size < CuteNovnaAccountConfig.MAX_LIBRARY_SYNC) {
+                val page =
+                    databaseDao.getAllSongsPaged(
+                        CuteNovnaAccountConfig.CLOUD_PAGE_SIZE,
+                        songs.size,
+                    )
+                if (page.isEmpty()) break
+                songs += page
+                if (page.size < CuteNovnaAccountConfig.CLOUD_PAGE_SIZE) break
+            }
             val songRows =
                 songs.map { song ->
                     """{"user_id":${json.encodeToString(session.userId)},"video_id":${json.encodeToString(song.videoId)},"title":${json.encodeToString(song.title)},"artist_name":${json.encodeToString(song.artistName)},"thumbnails":${json.encodeToString(song.thumbnails)},"duration_seconds":${song.durationSeconds},"duration":${json.encodeToString(song.duration)},"liked":${song.liked},"video_type":${json.encodeToString(song.videoType)},"like_status":${json.encodeToString(song.likeStatus)},"in_library":${json.encodeToString(song.inLibrary.toInstant(TimeZone.UTC).toString())}}"""
@@ -368,7 +439,18 @@ class CuteNovnaAccount(
             }
 
             // --- Subir historial reciente ---
-            val events = databaseDao.getPlaybackEventsByOffset(0, CuteNovnaAccountConfig.MAX_HISTORY_SYNC)
+            // De 1.000 en 1.000, hasta 10.000 plays.
+            val events = mutableListOf<PlaybackEventEntity>()
+            while (events.size < CuteNovnaAccountConfig.MAX_HISTORY_SYNC) {
+                val page =
+                    databaseDao.getPlaybackEventsByOffset(
+                        events.size,
+                        CuteNovnaAccountConfig.CLOUD_PAGE_SIZE,
+                    )
+                if (page.isEmpty()) break
+                events += page
+                if (page.size < CuteNovnaAccountConfig.CLOUD_PAGE_SIZE) break
+            }
             val historyRows =
                 events.map { event ->
                     """{"user_id":${json.encodeToString(session.userId)},"video_id":${json.encodeToString(event.videoId)},"played_at":${json.encodeToString(event.timestamp.toInstant(TimeZone.UTC).toString())},"listened_seconds":${event.listenedSecond},"sync_id":${json.encodeToString(event.syncId)}}"""
@@ -380,12 +462,11 @@ class CuteNovnaAccount(
 
             // --- Bajar playlists que faltan ---
             val cloudPlaylists =
-                json.decodeFromString<List<CloudPlaylist>>(
-                    authedGet(
-                        "music_playlists?select=*&user_id=eq.${session.userId}&order=updated_at.desc",
-                        session,
-                    ),
-                )
+                authedGetAll<CloudPlaylist>(
+                    "music_playlists?select=*&user_id=eq.${session.userId}&order=updated_at.desc",
+                    session,
+                    CuteNovnaAccountConfig.MAX_LIBRARY_SYNC,
+                ) { json.decodeFromString<List<CloudPlaylist>>(it) }
             val localSyncIds = localPlaylists.mapNotNull { it.syncId }.toSet()
             for (cloud in playlistsToDownload(cloudPlaylists, localSyncIds)) {
                 // Solo canciones que ya existen en local (la tabla de pares exige
@@ -404,12 +485,11 @@ class CuteNovnaAccount(
 
             // --- Bajar colección que falta ---
             val cloudSongs =
-                json.decodeFromString<List<CloudSong>>(
-                    authedGet(
-                        "music_library?select=*&user_id=eq.${session.userId}&limit=${CuteNovnaAccountConfig.MAX_LIBRARY_UPLOAD}",
-                        session,
-                    ),
-                )
+                authedGetAll<CloudSong>(
+                    "music_library?select=*&user_id=eq.${session.userId}",
+                    session,
+                    CuteNovnaAccountConfig.MAX_LIBRARY_SYNC,
+                ) { json.decodeFromString<List<CloudSong>>(it) }
             val toInsert = mutableListOf<SongEntity>()
             for (cloud in cloudSongs) {
                 if (databaseDao.getSong(cloud.video_id) != null) continue
@@ -420,16 +500,30 @@ class CuteNovnaAccount(
 
             // --- Bajar historial que falta (como plays de este teléfono) ---
             val cloudHistory =
-                json.decodeFromString<List<CloudHistory>>(
-                    authedGet(
-                        "music_history?select=*&user_id=eq.${session.userId}&order=played_at.desc&limit=${CuteNovnaAccountConfig.MAX_HISTORY_SYNC}",
-                        session,
-                    ),
-                )
-            val localKeys =
-                databaseDao.getPlaybackEventsByOffset(0, 1000).map {
+                authedGetAll<CloudHistory>(
+                    "music_history?select=*&user_id=eq.${session.userId}&order=played_at.desc",
+                    session,
+                    CuteNovnaAccountConfig.MAX_HISTORY_SYNC,
+                ) { json.decodeFromString<List<CloudHistory>>(it) }
+            // Claves locales de todo el historial (antes solo las 1.000
+            // primeras: los plays más viejos se volvían a insertar como
+            // duplicados). El contador es de filas leídas, no del tamaño del
+            // conjunto (dos plays pueden compartir clave).
+            val localKeys = mutableSetOf<Pair<String, String>>()
+            var historyRowsRead = 0
+            while (historyRowsRead < CuteNovnaAccountConfig.MAX_HISTORY_SYNC) {
+                val page =
+                    databaseDao.getPlaybackEventsByOffset(
+                        historyRowsRead,
+                        CuteNovnaAccountConfig.CLOUD_PAGE_SIZE,
+                    )
+                if (page.isEmpty()) break
+                historyRowsRead += page.size
+                page.mapTo(localKeys) {
                     it.videoId to it.timestamp.toInstant(TimeZone.UTC).toString()
-                }.toSet()
+                }
+                if (page.size < CuteNovnaAccountConfig.CLOUD_PAGE_SIZE) break
+            }
             for (cloud in historyToDownload(cloudHistory, localKeys)) {
                 val playedAt =
                     runCatching { Instant.parse(cloud.played_at).toLocalDateTime(TimeZone.UTC) }.getOrNull()
