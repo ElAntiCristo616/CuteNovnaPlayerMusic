@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,6 +36,7 @@ import androidx.compose.ui.window.Dialog
 import com.maxrave.simpmusic.ui.icon.Check
 import com.maxrave.simpmusic.ui.icon.Palette
 import com.maxrave.simpmusic.ui.icon.SimpIcons
+import org.jetbrains.compose.resources.painterResource
 import com.maxrave.simpmusic.ui.theme.CuteNovnaTheme
 import com.maxrave.simpmusic.ui.theme.typo
 
@@ -138,8 +142,9 @@ private fun ThemeCard(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.clickable(onClick = onClick),
     ) {
-        // Vista previa: fondo del tema, una tarjeta de su superficie y un punto
-        // de su acento; si está seleccionado, borde del acento + palomita.
+        // Vista previa v1.2.0: la foto de la escena viva del tema, con un velo
+        // leve para que la tarjeta y el acento se sigan leyendo; si está
+        // seleccionado, borde del acento + palomita.
         Box(
             modifier =
                 Modifier
@@ -155,6 +160,19 @@ private fun ThemeCard(
                         },
                     ),
         ) {
+            Image(
+                painter = painterResource(sceneBackgroundFor(theme)),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.9f,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(theme.palette.background.copy(alpha = 0.25f)),
+            )
             Box(
                 modifier =
                     Modifier
