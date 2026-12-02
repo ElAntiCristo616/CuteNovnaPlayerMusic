@@ -84,7 +84,7 @@ import com.maxrave.simpmusic.ui.component.LiquidGlassAppBottomNavigationBar
 import com.maxrave.simpmusic.ui.component.LocalAppDialogOpen
 import com.maxrave.simpmusic.ui.component.LocalNowPlayingOpen
 import com.maxrave.simpmusic.ui.component.LocalUserStarted
-import com.maxrave.simpmusic.ui.component.ThemeParticlesOverlay
+import com.maxrave.simpmusic.ui.component.ThemeSceneBackground
 import com.maxrave.simpmusic.ui.icon.ArrowForwardIos
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
@@ -601,6 +601,9 @@ fun App(
                             },
                         ),
                 ) {
+                    // CuteNovna v1.2.0: escena viva del tema DETRÁS de todo el contenido
+                    // (foto + partículas + criaturas). Nada animado va encima.
+                    ThemeSceneBackground(theme = cutenovnaTheme, modifier = Modifier.fillMaxSize())
                     val tabletMiniPlayer: @Composable (Modifier) -> Unit = { modifier ->
                         androidx.compose.animation.AnimatedVisibility(
                             visible = isShowMiniPlayer && isTablet && !isInFullscreen,
@@ -975,9 +978,6 @@ fun App(
                         },
                     )
                 }
-                // CuteNovna v1.0.3: partículas del tema sobre toda la app (Inicio,
-                // reproductor y demás pantallas). No consumen toques.
-                ThemeParticlesOverlay(theme = cutenovnaTheme, modifier = Modifier.fillMaxSize())
             },
         )
     }
