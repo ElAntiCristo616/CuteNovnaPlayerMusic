@@ -733,4 +733,22 @@
     <string name="music_app_default_steps">1. Ajustes, Apps, YouTube, Abrir por defecto: desactiva Abrir enlaces compatibles. 2. Lo mismo en YouTube Music. 3. Toca un enlace de YouTube, elige CuteNovna Player y Siempre.</string>
     <string name="music_app_default_is_default">CuteNovna Player ya abre los enlaces de música</string>
     <string name="music_app_default_not_default">Aún no es la predeterminada. Toca para abrir los ajustes.</string>
+    <!-- CuteNovna v1.2.0: cuenta con correo (sincronización en la nube) -->
+    <string name="account">Cuenta</string>
+    <string name="account_subtitle">Guarda tus playlists, tu colección y tu historial en la nube y recupéralos en cualquier teléfono.</string>
+    <string name="account_email">Correo electrónico</string>
+    <string name="account_password">Contraseña</string>
+    <string name="account_sign_in">Iniciar sesión</string>
+    <string name="account_sign_up">Crear cuenta</string>
+    <string name="account_no_account">¿No tienes cuenta? Crear una</string>
+    <string name="account_have_account">¿Ya tienes cuenta? Iniciar sesión</string>
+    <string name="account_sign_out">Cerrar sesión</string>
+    <string name="account_signed_in_as">Sesión iniciada como</string>
+    <string name="account_sync_now">Sincronizar ahora</string>
+    <string name="account_sync_done">Listo. Todo guardado en tu cuenta.</string>
+    <string name="account_last_sync">Última sincronización: %1$s</string>
+    <string name="account_email_invalid">Escribe un correo válido.</string>
+    <string name="account_password_short">La contraseña debe tener al menos 6 caracteres.</string>
+    <string name="account_close">Cerrar</string>
+    <string name="account_sync_summary">Subidas: %1$d playlists, %2$d canciones, %3$d del historial. Bajadas: %4$d playlists, %5$d canciones, %6$d del historial.</string>
 </resources>
