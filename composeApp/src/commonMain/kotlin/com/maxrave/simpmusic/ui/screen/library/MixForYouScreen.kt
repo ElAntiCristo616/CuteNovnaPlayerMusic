@@ -155,7 +155,7 @@ fun MixForYouScreen(
                 .height(AmbientGlowHeight)
                 .angledGradientBackground(
                     listOf(
-                        animatedColor.copy(alpha = 0.55f),
+                        animatedColor.copy(alpha = 0.0f),
                         pageBackground.copy(alpha = 0.0f),
                     ),
                     25f,
@@ -166,7 +166,7 @@ fun MixForYouScreen(
                     .fillMaxWidth()
                     .height(180.dp)
                     .align(Alignment.BottomCenter)
-                    .background(artworkScrimBrush(pageBackground.copy(alpha = 0.45f))),
+                    .background(artworkScrimBrush(pageBackground.copy(alpha = 0.0f))),
             )
         }
         GridLibraryPlaylist(
