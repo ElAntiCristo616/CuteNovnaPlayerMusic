@@ -1,9 +1,13 @@
 package com.maxrave.simpmusic.account
 
+import com.maxrave.domain.data.entities.SongEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * CuteNovna v1.2.0: la fusión de la sincronización nunca borra ni duplica.
@@ -132,5 +136,102 @@ class CuteNovnaAccountTest {
             )
         assertEquals(0, decoded.download_state)
         assertEquals(0L, decoded.total_play_time)
+    }
+
+    // CuteNovna v1.2.3: la fila de subida NO lleva "duration" — no es columna
+    // de music_library y PostgREST tumbaba TODO el upsert con 400 PGRST204
+    // ("Could not find the 'duration' column of 'music_library' in the
+    // schema cache"). Solo van las columnas reales de la tabla.
+    private fun testSong(artistName: List<String>? = listOf("John Newman")) =
+        SongEntity(
+            videoId = "v1",
+            artistName = artistName,
+            duration = "3:54",
+            durationSeconds = 234,
+            isAvailable = true,
+            isExplicit = false,
+            likeStatus = "LIKE",
+            thumbnails = null,
+            title = "Love Me Again",
+            videoType = "MUSIC_VIDEO_TYPE_ATV",
+            category = null,
+            resultType = null,
+            liked = true,
+            totalPlayTime = 12345,
+            downloadState = 3,
+        )
+
+    @Test
+    fun songUploadRowHasNoDurationColumn() {
+        val row = songUploadRow("u1", testSong())
+        // "duration_seconds" sí es columna; "duration" a secas, no.
+        assertTrue("\"duration\":" !in row)
+        val obj = testJson.parseToJsonElement(row).jsonObject
+        assertEquals(234, obj["duration_seconds"]?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun songUploadRowHasExactlyTheTableColumns() {
+        val row = songUploadRow("u1", testSong())
+        val keys = testJson.parseToJsonElement(row).jsonObject.keys
+        assertEquals(
+            setOf(
+                "user_id",
+                "video_id",
+                "title",
+                "artist_name",
+                "thumbnails",
+                "duration_seconds",
+                "liked",
+                "video_type",
+                "like_status",
+                "in_library",
+                "download_state",
+                "total_play_time",
+            ),
+            keys,
+        )
+    }
+
+    @Test
+    fun songUploadRowKeepsArtistsAndDownloadState() {
+        val row = songUploadRow("u1", testSong())
+        val obj = testJson.parseToJsonElement(row).jsonObject
+        assertEquals(
+            listOf("John Newman"),
+            obj["artist_name"]?.jsonArray?.map { it.jsonPrimitive.content },
+        )
+        assertEquals(3, obj["download_state"]?.jsonPrimitive?.int)
+        assertEquals(12345L, obj["total_play_time"]?.jsonPrimitive?.long)
+        assertEquals("u1", obj["user_id"]?.jsonPrimitive?.content)
+        assertEquals(true, obj["liked"]?.jsonPrimitive?.boolean)
+    }
+
+    @Test
+    fun songUploadRowWithNullArtists() {
+        val row = songUploadRow("u1", testSong(artistName = null))
+        val obj = testJson.parseToJsonElement(row).jsonObject
+        assertEquals("null", obj["artist_name"].toString())
+    }
+
+    // CuteNovna v1.2.3: el diálogo muestra el error real del servidor.
+    @Test
+    fun postgrestErrorMessageExtractsRealMessage() {
+        val body =
+            """{"code":"PGRST204","details":null,"hint":null,"message":"Could not find the 'duration' column of 'music_library' in the schema cache"}"""
+        assertEquals(
+            "Could not find the 'duration' column of 'music_library' in the schema cache",
+            postgrestErrorMessage(body),
+        )
+    }
+
+    @Test
+    fun postgrestErrorMessageNullWithoutMessageField() {
+        assertEquals(null, postgrestErrorMessage("""{"code":400,"msg":"Invalid login credentials"}"""))
+    }
+
+    @Test
+    fun postgrestErrorMessageNullWhenNotJson() {
+        assertEquals(null, postgrestErrorMessage("Internal Server Error"))
     }
 }
