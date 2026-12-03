@@ -438,72 +438,10 @@ fun HomeScreen(
                             item.hashCode().toString() + (mainHomeThumbnail ?: "nothumb")
                         }) { index, item ->
                             Box {
-                                if (index == 0) {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                // matchParentSize, not height(300.dp): 300 is the
-                                                // height of this shelf ON A PHONE. On a desktop
-                                                // window the first item is taller, the gradient
-                                                // stopped mid-item and everything below it fell
-                                                // back to the flat background — a hard colour seam
-                                                // straight across Home. Sized by the item, the
-                                                // bottom scrim always lands on the item's edge.
-                                                .matchParentSize()
-                                                // The glow used to reach down past the old app bar and
-                                                // the Welcome back row, both gone with the Spotify
-                                                // header. It keeps that reach by running on below the
-                                                // first item instead of making the item taller; what
-                                                // runs over is the scrim's tail, already faded out.
-                                                .layout { measurable, constraints ->
-                                                    val height = constraints.maxHeight + HomeGlowOverflow.roundToPx()
-                                                    val placeable =
-                                                        measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                                                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
-                                                }.angledGradientBackground(
-                                                    listOf(
-                                                        animatedColor.copy(alpha = 0.55f),
-                                                        pageBackground.copy(alpha = 0.0f),
-                                                    ),
-                                                    25f,
-                                                ),
-                                    ) {
-                                        if (headerImage != null && !headerImageFailed) {
-                                            AsyncImage(
-                                                model =
-                                                    ImageRequest
-                                                        .Builder(LocalPlatformContext.current)
-                                                        .data(headerImage)
-                                                        .crossfade(550)
-                                                        .build(),
-                                                contentDescription = null,
-                                                contentScale = ContentScale.Crop,
-                                                onError = { headerImageFailed = true },
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-                                            // Always over the image, which can be very bright: a layer of the
-                                            // page's own colour tones it down in either theme and fades it
-                                            // into the page along the tint's own 25° line, not in a flat
-                                            // band at the bottom.
-                                            Box(
-                                                Modifier
-                                                    .fillMaxSize()
-                                                    .angledGradientBackground(listOf(pageBackground.copy(alpha = 0.35f), pageBackground.copy(alpha = 0.0f)), 25f),
-                                            )
-                                        }
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    // A share of the glow, not a fixed 180dp: on a glow
-                                                    // ~560dp tall, 180dp made a long flat field that
-                                                    // dropped off in one short step.
-                                                    .fillMaxHeight(0.6f)
-                                                    .align(Alignment.BottomCenter)
-                                                    .background(artworkScrimBrush(pageBackground.copy(alpha = 0.45f))),
-                                        )
-                                    }
-                                }
+                                // CuteNovna v1.2.2: sin velo sobre el primer estante — el tema
+                                // de fondo debe verse desde arriba del todo. Antes aquí había
+                                // un degradado (glow) con la imagen de portada de YouTube y dos
+                                // scrims opacos que tapaban el tema en la parte superior.
                                 Column(
                                     modifier =
                                         Modifier
