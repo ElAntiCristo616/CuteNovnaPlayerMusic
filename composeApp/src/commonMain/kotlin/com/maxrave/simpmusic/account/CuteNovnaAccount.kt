@@ -161,6 +161,31 @@ fun formatDuration(seconds: Int): String {
     return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
 }
 
+/** Fila de subida de una canción a music_library. Pura, testeable.
+ *
+ * CuteNovna v1.2.3: SIN el campo "duration" — no es columna de la tabla y
+ * PostgREST rechazaba TODO el upsert con 400 PGRST204 ("Could not find the
+ * 'duration' column of 'music_library' in the schema cache"). Solo van las
+ * columnas reales de music_library; la duración en texto vive solo en local
+ * (SongEntity.duration) y en la nube basta duration_seconds. */
+fun songUploadRow(userId: String, song: SongEntity): String =
+    """{"user_id":${json.encodeToString(userId)},"video_id":${json.encodeToString(song.videoId)},"title":${json.encodeToString(song.title)},"artist_name":${json.encodeToString(song.artistName)},"thumbnails":${json.encodeToString(song.thumbnails)},"duration_seconds":${song.durationSeconds},"liked":${song.liked},"video_type":${json.encodeToString(song.videoType)},"like_status":${json.encodeToString(song.likeStatus)},"in_library":${json.encodeToString(song.inLibrary.toInstant(TimeZone.UTC).toString())},"download_state":${song.downloadState},"total_play_time":${song.totalPlayTime}}"""
+
+/** Cuerpo de error de PostgREST: {"code":"PGRST204","message":"..."}. */
+@Serializable
+internal data class PostgrestErrorJson(
+    val code: String? = null,
+    val message: String? = null,
+)
+
+/** Extrae el mensaje REAL de un error de PostgREST/Supabase, si el cuerpo lo
+ * trae. Pura, testeable. Null cuando el cuerpo no es un error con "message"
+ * (p. ej. errores de auth, que ya tienen su propio texto, o cuerpos que no
+ * son JSON). */
+fun postgrestErrorMessage(body: String): String? =
+    runCatching { json.decodeFromString<PostgrestErrorJson>(body) }.getOrNull()
+        ?.message?.takeIf { it.isNotBlank() }?.take(300)
+
 private val json = Json { ignoreUnknownKeys = true }
 
 class CuteNovnaAccount(
@@ -449,10 +474,7 @@ class CuteNovnaAccount(
                 songs += page
                 if (page.size < CuteNovnaAccountConfig.CLOUD_PAGE_SIZE) break
             }
-            val songRows =
-                songs.map { song ->
-                    """{"user_id":${json.encodeToString(session.userId)},"video_id":${json.encodeToString(song.videoId)},"title":${json.encodeToString(song.title)},"artist_name":${json.encodeToString(song.artistName)},"thumbnails":${json.encodeToString(song.thumbnails)},"duration_seconds":${song.durationSeconds},"duration":${json.encodeToString(song.duration)},"liked":${song.liked},"video_type":${json.encodeToString(song.videoType)},"like_status":${json.encodeToString(song.likeStatus)},"in_library":${json.encodeToString(song.inLibrary.toInstant(TimeZone.UTC).toString())},"download_state":${song.downloadState},"total_play_time":${song.totalPlayTime}}"""
-                }
+            val songRows = songs.map { songUploadRow(session.userId, it) }
             if (songRows.isNotEmpty()) {
                 upsertRows("music_library", "user_id,video_id", songRows, session)
                 uploadedSongs = songRows.size
@@ -674,6 +696,9 @@ class CuteNovnaAccount(
             body.contains("Email rate limit exceeded", ignoreCase = true) -> "Demasiados intentos. Espera un momento e inténtalo de nuevo."
             body.contains("Email not confirmed", ignoreCase = true) -> "Revisa tu correo para confirmar la cuenta y luego inicia sesión."
             body.contains("Invalid email", ignoreCase = true) -> "Ese correo no es válido."
-            else -> "Algo falló. Inténtalo de nuevo."
+            // CuteNovna v1.2.3: si el cuerpo trae el mensaje real del servidor
+            // (PostgREST), mostrarlo tal cual en vez del genérico — el diálogo
+            // tiene que decir QUÉ falló, no solo "algo falló".
+            else -> postgrestErrorMessage(body) ?: "Algo falló. Inténtalo de nuevo."
         }
 }
