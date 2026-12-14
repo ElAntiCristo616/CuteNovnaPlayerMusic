@@ -342,6 +342,9 @@
     <string name="equalizer_type_built_in">Built-in</string>
     <string name="equalizer_type_system">System</string>
     <string name="equalizer_preamp">Preamp</string>
+    <string name="equalizer_bass_boost">Bass boost</string>
+    <string name="equalizer_loudness">Loudness</string>
+    <string name="equalizer_extras_hint">Bass shelf and loudness with a soft limiter, so extra gain does not distort</string>
     <string name="equalizer_presets">Presets</string>
     <string name="equalizer_preset_custom">Custom</string>
     <string name="equalizer_reset">Reset</string>
