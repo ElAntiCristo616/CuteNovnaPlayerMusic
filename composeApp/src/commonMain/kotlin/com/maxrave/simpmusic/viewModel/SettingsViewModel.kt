@@ -1865,6 +1865,12 @@ class SettingsViewModel(
     private var _equalizerPreamp: MutableStateFlow<Float> = MutableStateFlow(0f)
     val equalizerPreamp: StateFlow<Float> = _equalizerPreamp
 
+    private var _equalizerBassBoost: MutableStateFlow<Float> = MutableStateFlow(0f)
+    val equalizerBassBoost: StateFlow<Float> = _equalizerBassBoost
+
+    private var _equalizerLoudness: MutableStateFlow<Float> = MutableStateFlow(0f)
+    val equalizerLoudness: StateFlow<Float> = _equalizerLoudness
+
     /** Raw `"<label>\n<gains>"` of the last imported AutoEq profile; the UI decides if it still applies. */
     private var _equalizerAutoEqProfile: MutableStateFlow<String> = MutableStateFlow("")
     val equalizerAutoEqProfile: StateFlow<String> = _equalizerAutoEqProfile
@@ -1909,6 +1915,12 @@ class SettingsViewModel(
             launch {
                 dataStoreManager.equalizerAutoEqProfile.collect { _equalizerAutoEqProfile.emit(it) }
             }
+            launch {
+                dataStoreManager.equalizerBassBoost.collect { _equalizerBassBoost.emit(it) }
+            }
+            launch {
+                dataStoreManager.equalizerLoudness.collect { _equalizerLoudness.emit(it) }
+            }
         }
     }
 
@@ -1937,10 +1949,26 @@ class SettingsViewModel(
     fun applyEqualizerPreset(
         bandsDb: List<Float>,
         preampDb: Float,
+        bassBoostDb: Float = 0f,
+        loudnessDb: Float = 0f,
     ) {
         viewModelScope.launch {
             dataStoreManager.setEqualizerPreamp(preampDb)
+            dataStoreManager.setEqualizerBassBoost(bassBoostDb)
+            dataStoreManager.setEqualizerLoudness(loudnessDb)
             dataStoreManager.setEqualizerBands(bandsDb)
+        }
+    }
+
+    fun setEqualizerBassBoost(bassBoostDb: Float) {
+        viewModelScope.launch {
+            dataStoreManager.setEqualizerBassBoost(bassBoostDb)
+        }
+    }
+
+    fun setEqualizerLoudness(loudnessDb: Float) {
+        viewModelScope.launch {
+            dataStoreManager.setEqualizerLoudness(loudnessDb)
         }
     }
 
@@ -1954,6 +1982,8 @@ class SettingsViewModel(
         viewModelScope.launch {
             dataStoreManager.setEqualizerBands(List(EQUALIZER_BAND_COUNT) { 0f })
             dataStoreManager.setEqualizerPreamp(0f)
+            dataStoreManager.setEqualizerBassBoost(0f)
+            dataStoreManager.setEqualizerLoudness(0f)
         }
     }
 
