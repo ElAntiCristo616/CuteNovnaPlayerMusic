@@ -168,12 +168,19 @@ internal class StreamRepositoryImpl(
                             ?: formatList.find { it.itag == ITAG.VIDEO_360P }
                             ?: formatList.find { !it.isAudio && it.url.isNullOrEmpty().not() }
                     val audioTwinItag = ITAG.highQualityTwinOf(itag)
+                    // CuteNovna v1.3.3: si el formato pedido no viene (p. ej. 256 kbps sin
+                    // Premium), cae al mejor audio disponible en vez de a cualquiera; en
+                    // ahorro de datos cae al más ligero. Si solo hay un formato, ese se usa.
+                    val audioCandidates =
+                        formatList.filter { it.isAudio && it.url.isNullOrEmpty().not() }
                     val audioFormat =
-                        formatList.find { it.itag == itag } ?: if (audioTwinItag != null) {
-                            formatList.find { it.itag == audioTwinItag }
-                        } else {
-                            formatList.find { it.isAudio && it.url.isNullOrEmpty().not() }
-                        }
+                        formatList.find { it.itag == itag }
+                            ?: audioTwinItag?.let { twin -> formatList.find { it.itag == twin } }
+                            ?: if (itag == ITAG.AUDIO_OPUS_LOW) {
+                                audioCandidates.minByOrNull { it.bitrate ?: Int.MAX_VALUE }
+                            } else {
+                                audioCandidates.maxByOrNull { it.bitrate ?: 0 }
+                            }
                     var format =
                         if (isVideo) {
                             videoFormat

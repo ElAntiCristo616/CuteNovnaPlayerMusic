@@ -12,6 +12,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
+import com.maxrave.simpmusic.ui.navigation.destination.home.AudioQualityDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.EqualizerDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.WrappedDestination
@@ -19,6 +20,7 @@ import com.maxrave.simpmusic.ui.theme.ForceDarkContent
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
+import com.maxrave.simpmusic.ui.screen.home.AudioQualityScreen
 import com.maxrave.simpmusic.ui.screen.home.EqualizerScreen
 import com.maxrave.simpmusic.ui.screen.home.HomeScreen
 import com.maxrave.simpmusic.ui.screen.home.analytics.AnalyticsScreen
@@ -118,6 +120,13 @@ fun AppNavigationGraph(
         // quedaron sin entrada visible y el ecualizador vivía dentro de ellos).
         composable<EqualizerDestination> {
             EqualizerScreen(
+                navController = navController,
+                innerPadding = innerPadding,
+            )
+        }
+        // CuteNovna v1.3.3: selector de calidad de audio con pantalla propia.
+        composable<AudioQualityDestination> {
+            AudioQualityScreen(
                 navController = navController,
                 innerPadding = innerPadding,
             )

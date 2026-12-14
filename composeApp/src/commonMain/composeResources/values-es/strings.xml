@@ -763,4 +763,14 @@
     <string name="account_password_short">La contraseña debe tener al menos 6 caracteres.</string>
     <string name="account_close">Cerrar</string>
     <string name="account_sync_summary">Subidas: %1$d playlists, %2$d canciones, %3$d del historial. Bajadas: %4$d playlists, %5$d canciones, %6$d del historial.</string>
+    <string name="audio_quality_hd">HD</string>
+    <string name="quality_max">Calidad máxima</string>
+    <string name="quality_max_desc">Siempre el mejor formato que entregue la fuente: hasta 256 kbps con Premium; sin Premium, el mejor disponible (unos 129 kbps).</string>
+    <string name="quality_high">Alta</string>
+    <string name="quality_high_desc">Opus de unos 129 kbps, el mejor formato sin Premium.</string>
+    <string name="quality_saver">Ahorro de datos</string>
+    <string name="quality_saver_desc">Opus de unos 66 kbps, gasta menos datos.</string>
+    <string name="quality_now_playing">Sonando ahora</string>
+    <string name="quality_unknown">Pon una canción y aquí verás la calidad real que está sonando.</string>
+    <string name="quality_source_note">La fuente es YouTube Music: su techo es unos 256 kbps, no hay FLAC ni alta definición real. Si una canción solo ofrece un formato, se usa ese.</string>
 </resources>

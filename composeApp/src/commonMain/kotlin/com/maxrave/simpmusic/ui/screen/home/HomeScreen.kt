@@ -70,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -126,6 +127,7 @@ import com.maxrave.simpmusic.ui.component.Chip
 import com.maxrave.simpmusic.ui.component.ThemePickerButton
 import com.maxrave.simpmusic.ui.icon.GraphicEq
 import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.navigation.destination.home.AudioQualityDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.EqualizerDestination
 import com.maxrave.simpmusic.ui.component.ThemePickerDialog
 import com.maxrave.simpmusic.ui.component.CreateActions
@@ -187,6 +189,7 @@ import simpmusic.composeapp.generated.resources.chart
 import simpmusic.composeapp.generated.resources.commute
 import simpmusic.composeapp.generated.resources.energize
 import simpmusic.composeapp.generated.resources.equalizer
+import simpmusic.composeapp.generated.resources.audio_quality_hd
 import simpmusic.composeapp.generated.resources.feel_good
 import simpmusic.composeapp.generated.resources.focus
 import simpmusic.composeapp.generated.resources.good_afternoon
@@ -730,6 +733,25 @@ fun HomeScreen(
                             text = stringResource(Res.string.equalizer),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    // CuteNovna v1.3.3: píldora HD junto al ecualizador, en el flujo de
+                    // la barra (nada flotante, nada tapado): abre el selector de calidad.
+                    Row(
+                        modifier =
+                            Modifier
+                                .padding(start = 8.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
+                                .clickable { navController.navigate(AudioQualityDestination) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.audio_quality_hd),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                     BoxWithConstraints(

@@ -1186,4 +1186,14 @@
     <string name="account_password_short">Password must be at least 6 characters.</string>
     <string name="account_close">Close</string>
     <string name="account_sync_summary">Uploaded: %1$d playlists, %2$d songs, %3$d history. Downloaded: %4$d playlists, %5$d songs, %6$d history.</string>
+    <string name="audio_quality_hd">HD</string>
+    <string name="quality_max">Maximum quality</string>
+    <string name="quality_max_desc">Always the best format the source delivers: up to 256 kbps with Premium; without Premium, the best available (about 129 kbps).</string>
+    <string name="quality_high">High</string>
+    <string name="quality_high_desc">Opus at about 129 kbps, the best format without Premium.</string>
+    <string name="quality_saver">Data saver</string>
+    <string name="quality_saver_desc">Opus at about 66 kbps, uses less data.</string>
+    <string name="quality_now_playing">Now playing</string>
+    <string name="quality_unknown">Play a song and the real quality will show here.</string>
+    <string name="quality_source_note">The source is YouTube Music: its ceiling is about 256 kbps, there is no FLAC or real high definition. If a song only offers one format, that one is used.</string>
 </resources>
