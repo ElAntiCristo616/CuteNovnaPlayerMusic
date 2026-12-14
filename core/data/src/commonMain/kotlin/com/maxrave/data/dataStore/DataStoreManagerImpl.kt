@@ -651,6 +651,32 @@ internal class DataStoreManagerImpl(
         }
     }
 
+    override val equalizerBassBoost: Flow<Float> =
+        settingsDataStore.data.map { preferences ->
+            preferences[EQUALIZER_BASS_BOOST]?.toFloatOrNull() ?: 0f
+        }
+
+    override suspend fun setEqualizerBassBoost(bassBoostDb: Float) {
+        withContext(Dispatchers.IO) {
+            settingsDataStore.edit { settings ->
+                settings[EQUALIZER_BASS_BOOST] = bassBoostDb.coerceIn(0f, 12f).toString()
+            }
+        }
+    }
+
+    override val equalizerLoudness: Flow<Float> =
+        settingsDataStore.data.map { preferences ->
+            preferences[EQUALIZER_LOUDNESS]?.toFloatOrNull() ?: 0f
+        }
+
+    override suspend fun setEqualizerLoudness(loudnessDb: Float) {
+        withContext(Dispatchers.IO) {
+            settingsDataStore.edit { settings ->
+                settings[EQUALIZER_LOUDNESS] = loudnessDb.coerceIn(0f, 12f).toString()
+            }
+        }
+    }
+
     override val equalizerType =
         settingsDataStore.data.map { preferences ->
             preferences[EQUALIZER_TYPE] ?: DataStoreManager.EQUALIZER_TYPE_BUILT_IN
@@ -1954,6 +1980,8 @@ internal class DataStoreManagerImpl(
         val EQUALIZER_ENABLED = stringPreferencesKey("equalizer_enabled")
         val EQUALIZER_TYPE = stringPreferencesKey("equalizer_type")
         val EQUALIZER_PREAMP = stringPreferencesKey("equalizer_preamp")
+        val EQUALIZER_BASS_BOOST = stringPreferencesKey("equalizer_bass_boost")
+        val EQUALIZER_LOUDNESS = stringPreferencesKey("equalizer_loudness")
         val DELAY_ENABLED = stringPreferencesKey("delay_enabled")
         val DELAY_TIME_MS = stringPreferencesKey("delay_time_ms")
         val DELAY_FEEDBACK = stringPreferencesKey("delay_feedback")
