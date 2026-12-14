@@ -192,6 +192,17 @@ interface MediaPlayerInterface {
     ) = Unit
 
     /**
+     * CuteNovna extras on top of [setEqualizer]: a low-shelf bass boost and a loudness makeup
+     * gain, both in dB (0..12), applied inside the player's own DSP with a soft limiter so the
+     * extra gain cannot hard-clip. Separate from [setEqualizer] so backends without them keep
+     * the default no-op and the stored curve is never rewritten by these two sliders.
+     */
+    fun setEqualizerExtras(
+        bassBoostDb: Float,
+        loudnessDb: Float,
+    ) = Unit
+
+    /**
      * Apply the delay/echo and reverb effects, or remove them.
      *
      * A `null` member of [effects] means that effect is off, and [AudioEffects.NONE] removes both —
