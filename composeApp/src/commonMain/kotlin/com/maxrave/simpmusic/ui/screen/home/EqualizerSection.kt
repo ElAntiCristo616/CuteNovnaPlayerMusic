@@ -52,6 +52,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.equalizer_autoeq
+import simpmusic.composeapp.generated.resources.equalizer_bass_boost
+import simpmusic.composeapp.generated.resources.equalizer_extras_hint
+import simpmusic.composeapp.generated.resources.equalizer_loudness
 import simpmusic.composeapp.generated.resources.equalizer_preamp
 import simpmusic.composeapp.generated.resources.equalizer_preset_custom
 import simpmusic.composeapp.generated.resources.equalizer_presets
@@ -92,6 +95,8 @@ private val LABEL_COLUMN_WIDTH = 72.dp
 fun EqualizerSection(viewModel: SettingsViewModel = koinViewModel()) {
     val bands by viewModel.equalizerBands.collectAsStateWithLifecycle()
     val preamp by viewModel.equalizerPreamp.collectAsStateWithLifecycle()
+    val bassBoost by viewModel.equalizerBassBoost.collectAsStateWithLifecycle()
+    val loudness by viewModel.equalizerLoudness.collectAsStateWithLifecycle()
     val curveColor = MaterialTheme.colorScheme.primary
     val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
 
@@ -123,6 +128,22 @@ fun EqualizerSection(viewModel: SettingsViewModel = koinViewModel()) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            // CuteNovna pastel accent (peach / lavender / mint, like the launcher icon).
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .drawBehind {
+                            drawRect(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFFFFC9A3), Color(0xFFC9B8F0), Color(0xFFA8E6CF)),
+                                ),
+                            )
+                        },
+            )
+            Box(modifier = Modifier.height(14.dp))
             // Two questions, two rows: what the music should sound like, and what this pair of
             // headphones gets wrong. Both write the same curve, which is why either one going out
             // of date is visible immediately in the other's label.
@@ -166,7 +187,7 @@ fun EqualizerSection(viewModel: SettingsViewModel = koinViewModel()) {
                         DropdownMenuItem(
                             text = { Text(text = preset.name, style = typo().bodyMedium) },
                             onClick = {
-                                viewModel.applyEqualizerPreset(preset.bandsDb, preset.preampDb)
+                                viewModel.applyEqualizerPreset(preset.bandsDb, preset.preampDb, preset.bassBoostDb, preset.loudnessDb)
                                 presetMenuOpen = false
                             },
                             leadingIcon = {
@@ -233,6 +254,26 @@ fun EqualizerSection(viewModel: SettingsViewModel = koinViewModel()) {
                 modifier = Modifier.width(52.dp),
             )
             }
+
+            // CuteNovna extras: real DSP stages in the player's own processor (low-shelf bass
+            // and loudness makeup through a soft limiter), not the manufacturer's audiofx, so
+            // they sound the same on any phone and cannot hard-clip.
+            ExtraGainSlider(
+                label = stringResource(Res.string.equalizer_bass_boost),
+                valueDb = bassBoost,
+                onCommit = viewModel::setEqualizerBassBoost,
+            )
+            ExtraGainSlider(
+                label = stringResource(Res.string.equalizer_loudness),
+                valueDb = loudness,
+                onCommit = viewModel::setEqualizerLoudness,
+            )
+            Text(
+                text = stringResource(Res.string.equalizer_extras_hint),
+                style = typo().bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
 
             // The dB scale sits beside the plot, not inside it: drawing text into the canvas would
             // put it under the curve the user is dragging.
@@ -458,3 +499,44 @@ private fun smoothPath(points: List<Offset>): Path =
             )
         }
     }
+
+
+/**
+ * One CuteNovna extra-gain slider, 0..+12 dB in whole dB, committed on release like the preamp.
+ * The draft state keeps the readout under the finger while dragging.
+ */
+@Composable
+private fun ExtraGainSlider(
+    label: String,
+    valueDb: Float,
+    onCommit: (Float) -> Unit,
+) {
+    var draft by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(valueDb) { draft = null }
+    Text(
+        text = label,
+        style = typo().bodyMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(bottom = 4.dp),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Slider(
+            value = draft ?: valueDb,
+            onValueChange = { draft = it.roundToInt().toFloat() },
+            onValueChangeFinished = { draft?.let(onCommit) },
+            valueRange = 0f..12f,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = "+${(draft ?: valueDb).roundToInt()} dB",
+            style = typo().bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(56.dp),
+        )
+    }
+}
