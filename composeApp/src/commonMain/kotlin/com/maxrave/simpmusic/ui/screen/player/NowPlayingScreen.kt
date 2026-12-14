@@ -403,9 +403,9 @@ fun NowPlayingScreenContent(
     }
 
     var showSheet by rememberSaveable {
-    var showEqualizerSheet by rememberSaveable { mutableStateOf(false) }
         mutableStateOf(false)
     }
+    var showEqualizerSheet by rememberSaveable { mutableStateOf(false) }
 
     var showFullscreenLyrics by rememberSaveable {
         mutableStateOf(false)
