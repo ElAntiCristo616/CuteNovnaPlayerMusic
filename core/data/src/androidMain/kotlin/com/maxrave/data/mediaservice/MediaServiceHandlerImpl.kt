@@ -369,6 +369,19 @@ internal class MediaServiceHandlerImpl(
                     )
                 }
         }
+        // CuteNovna bass/loudness extras follow the same on/off and system rules as the curve.
+        backgroundScope.launch {
+            combine(
+                dataStoreManager.equalizerType,
+                dataStoreManager.equalizerEnabled,
+                dataStoreManager.equalizerBassBoost,
+                dataStoreManager.equalizerLoudness,
+            ) { type, enabled, bass, loudness ->
+                val on = enabled == TRUE && type != DataStoreManager.EQUALIZER_TYPE_SYSTEM
+                (if (on) bass else 0f) to (if (on) loudness else 0f)
+            }.distinctUntilChanged()
+                .collect { (bass, loudness) -> player.setEqualizerExtras(bass, loudness) }
+        }
         // Switching while music plays must hand over at once, or both equalizers run together: the
         // adapter only asks to open or close when the player's own state changes, not the setting.
         backgroundScope.launch {
