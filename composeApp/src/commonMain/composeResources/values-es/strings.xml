@@ -335,6 +335,9 @@
     <string name="equalizer_type_built_in">Ecualizador propio</string>
     <string name="equalizer_type_system">Ecualizador del sistema</string>
     <string name="equalizer_preamp">Preamplificador</string>
+    <string name="equalizer_bass_boost">Refuerzo de graves</string>
+    <string name="equalizer_loudness">Sonoridad</string>
+    <string name="equalizer_extras_hint">Graves y sonoridad con limitador suave, para que la ganancia extra no distorsione</string>
     <string name="equalizer_presets">Ajustes predefinidos</string>
     <string name="equalizer_preset_custom">Personalizado</string>
     <string name="equalizer_reset">Restaurar</string>
