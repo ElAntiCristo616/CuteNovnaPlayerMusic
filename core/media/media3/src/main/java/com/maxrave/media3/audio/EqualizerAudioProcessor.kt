@@ -29,6 +29,13 @@ private const val EQUALIZER_Q = 1.41
 private const val COEFFS_PER_BAND = 5
 private const val STATE_PER_BAND = 4
 
+/** CuteNovna bass shelf: corner and slope of the dedicated low-shelf stage. */
+private const val BASS_SHELF_HZ = 100.0
+private const val BASS_SHELF_Q = 0.707
+
+/** Soft-limiter ceiling, about -1 dBFS: above it the curve bends instead of clipping. */
+private const val LIMITER_CEILING = 0.89
+
 private const val PCM16_MIN = -32_768.0
 private const val PCM16_MAX = 32_767.0
 
@@ -42,9 +49,14 @@ private const val PCM16_MAX = 32_767.0
 data class EqualizerCurve(
     val bandsDb: List<Float>,
     val preampDb: Float,
+    /** CuteNovna low-shelf bass boost, 0..12 dB at [BASS_SHELF_HZ]. */
+    val bassBoostDb: Float = 0f,
+    /** CuteNovna loudness makeup, 0..12 dB, always through the soft limiter. */
+    val loudnessDb: Float = 0f,
 ) {
     /** No gain anywhere: the processor can hand the buffer straight through. */
-    val isFlat: Boolean = preampDb == 0f && bandsDb.all { it == 0f }
+    val isFlat: Boolean =
+        preampDb == 0f && bassBoostDb == 0f && loudnessDb == 0f && bandsDb.all { it == 0f }
 
     companion object {
         val FLAT = EqualizerCurve(emptyList(), 0f)
@@ -86,6 +98,11 @@ class EqualizerAudioProcessor(
 
     private var preampGain = 1.0
 
+    /** CuteNovna extras, rebuilt with the curve: shelf coefficients/state and makeup gain. */
+    private var bassCoefficients = DoubleArray(COEFFS_PER_BAND)
+    private var bassState = DoubleArray(0)
+    private var loudnessGain = 1.0
+
     /** True while the curve asks for nothing, which is the whole of playback for most users. */
     private var bypass = true
 
@@ -99,6 +116,7 @@ class EqualizerAudioProcessor(
         // depends on the format. That is what lets the curve change mid-track without dropping the
         // filter history, which would be an audible click on every adjustment.
         state = DoubleArray(EQUALIZER_BANDS_HZ.size * STATE_PER_BAND * channelCount)
+        bassState = DoubleArray(STATE_PER_BAND * channelCount)
         // Forces a rebuild against the new sample rate on the first buffer.
         appliedCurve = null
         return inputAudioFormat
@@ -116,10 +134,12 @@ class EqualizerAudioProcessor(
 
     override fun onFlush() {
         state.fill(0.0)
+        bassState.fill(0.0)
     }
 
     override fun onReset() {
         state = DoubleArray(0)
+        bassState = DoubleArray(0)
         coefficients = DoubleArray(0)
         appliedCurve = null
         sampleRate = 0
@@ -176,7 +196,10 @@ class EqualizerAudioProcessor(
             // Entering bypass clears the history rather than freezing it: the samples in there were
             // filtered by the old curve, and feeding them back in when the equalizer is switched on
             // again would splice a fragment of the previous shape onto the front of the new one.
-            if (!bypass) state.fill(0.0)
+            if (!bypass) {
+                state.fill(0.0)
+                bassState.fill(0.0)
+            }
             bypass = true
             return
         }
@@ -194,7 +217,34 @@ class EqualizerAudioProcessor(
             val gainDb = if (centreHz < nyquist) next.bandsDb.getOrElse(index) { 0f } else 0f
             writePeakingBiquad(index, centreHz.toDouble(), gainDb.toDouble())
         }
+        writeBassShelf(next.bassBoostDb.coerceIn(0f, 12f).toDouble())
+        loudnessGain = 10.0.pow(next.loudnessDb.coerceIn(0f, 12f) / 20.0)
         bypass = false
+    }
+
+    /**
+     * Low-shelf biquad (RBJ cookbook), the CuteNovna bass boost. A shelf rather than another
+     * peaking band: it lifts everything under [BASS_SHELF_HZ] evenly, which is what a bass
+     * control is expected to do, and at 0 dB it is the identity like every other stage here.
+     */
+    private fun writeBassShelf(gainDb: Double) {
+        if (gainDb == 0.0 || BASS_SHELF_HZ >= sampleRate / 2.0) {
+            bassCoefficients = doubleArrayOf(1.0, 0.0, 0.0, 0.0, 0.0)
+            return
+        }
+        val a = 10.0.pow(gainDb / 40.0)
+        val w0 = 2.0 * PI * BASS_SHELF_HZ / sampleRate
+        val cosW0 = cos(w0)
+        val alpha = sin(w0) / (2.0 * BASS_SHELF_Q)
+        val sqrtA = kotlin.math.sqrt(a)
+        val b0 = a * ((a + 1) - (a - 1) * cosW0 + 2 * sqrtA * alpha)
+        val b1 = 2 * a * ((a - 1) - (a + 1) * cosW0)
+        val b2 = a * ((a + 1) - (a - 1) * cosW0 - 2 * sqrtA * alpha)
+        val a0 = (a + 1) + (a - 1) * cosW0 + 2 * sqrtA * alpha
+        val a1 = -2 * ((a - 1) + (a + 1) * cosW0)
+        val a2 = (a + 1) + (a - 1) * cosW0 - 2 * sqrtA * alpha
+        bassCoefficients =
+            doubleArrayOf(b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0)
     }
 
     /**
@@ -266,6 +316,34 @@ class EqualizerAudioProcessor(
             c += COEFFS_PER_BAND
             s += STATE_PER_BAND
         }
-        return sample
+        // CuteNovna extras last: bass shelf, then loudness makeup through the soft limiter, so
+        // the limiter sees (and tames) everything the earlier stages added.
+        val bs = channel * STATE_PER_BAND
+        val bassOut =
+            bassCoefficients[0] * sample +
+                bassCoefficients[1] * bassState[bs] +
+                bassCoefficients[2] * bassState[bs + 1] -
+                bassCoefficients[3] * bassState[bs + 2] -
+                bassCoefficients[4] * bassState[bs + 3]
+        bassState[bs + 1] = bassState[bs]
+        bassState[bs] = sample
+        bassState[bs + 3] = bassState[bs + 2]
+        bassState[bs + 2] = bassOut
+        return softLimit(bassOut * loudnessGain)
+    }
+
+    /**
+     * Soft-knee limiter in normalised terms: linear up to [LIMITER_CEILING], then a tanh bend
+     * that approaches full scale without ever reaching it. Only engaged while the equalizer is
+     * doing something (flat curves bypass the whole processor), which is exactly when boosted
+     * bands, bass and loudness could otherwise sum past full scale and hard-clip.
+     */
+    private fun softLimit(sample: Double): Double {
+        val normalised = sample / PCM16_MAX
+        val magnitude = kotlin.math.abs(normalised)
+        if (magnitude <= LIMITER_CEILING) return sample
+        val over = (magnitude - LIMITER_CEILING) / (1.0 - LIMITER_CEILING)
+        val bent = LIMITER_CEILING + (1.0 - LIMITER_CEILING) * kotlin.math.tanh(over)
+        return (if (normalised < 0) -bent else bent) * PCM16_MAX
     }
 }
