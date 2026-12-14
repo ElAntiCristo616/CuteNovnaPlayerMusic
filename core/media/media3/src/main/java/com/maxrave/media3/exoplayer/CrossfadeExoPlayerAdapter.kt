@@ -185,6 +185,10 @@ internal class CrossfadeExoPlayerAdapter(
     @Volatile
     private var internalEqualizerCurve: EqualizerCurve = EqualizerCurve.FLAT
 
+    /** CuteNovna bass/loudness extras, merged into every curve [setEqualizer] hands over. */
+    @Volatile
+    private var internalEqualizerExtras: Pair<Float, Float> = 0f to 0f
+
     /**
      * The delay and reverb settings in force. Read exactly like [internalEqualizerCurve]: every
      * player's [EchoAudioProcessor] and [ConvolutionReverbAudioProcessor] sample it on every
@@ -1612,7 +1616,25 @@ internal class CrossfadeExoPlayerAdapter(
         bandsDb: List<Float>,
         preampDb: Float,
     ) {
-        internalEqualizerCurve = EqualizerCurve(bandsDb, preampDb)
+        val (bass, loudness) = internalEqualizerExtras
+        internalEqualizerCurve =
+            EqualizerCurve(bandsDb, preampDb, bassBoostDb = bass, loudnessDb = loudness)
+    }
+
+    override fun setEqualizerExtras(
+        bassBoostDb: Float,
+        loudnessDb: Float,
+    ) {
+        internalEqualizerExtras = bassBoostDb to loudnessDb
+        // Re-issue the current curve as a fresh object so processors rebuild with the extras.
+        val current = internalEqualizerCurve
+        internalEqualizerCurve =
+            EqualizerCurve(
+                current.bandsDb,
+                current.preampDb,
+                bassBoostDb = bassBoostDb,
+                loudnessDb = loudnessDb,
+            )
     }
 
     /**
