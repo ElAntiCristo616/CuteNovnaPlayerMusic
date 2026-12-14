@@ -204,6 +204,16 @@ interface DataStoreManager {
 
     suspend fun setEqualizerPreamp(preampDb: Float)
 
+    /** Bass boost in dB, 0..12: a low-shelf stage after the ten bands (CuteNovna). */
+    val equalizerBassBoost: Flow<Float>
+
+    suspend fun setEqualizerBassBoost(bassBoostDb: Float)
+
+    /** Loudness makeup in dB, 0..12, applied through a soft limiter (CuteNovna). */
+    val equalizerLoudness: Flow<Float>
+
+    suspend fun setEqualizerLoudness(loudnessDb: Float)
+
     /**
      * One of [EQUALIZER_TYPE_BUILT_IN], [EQUALIZER_TYPE_SYSTEM]. Android only — Desktop has no system
      * equalizer and always runs the built-in one. The two never run together.
