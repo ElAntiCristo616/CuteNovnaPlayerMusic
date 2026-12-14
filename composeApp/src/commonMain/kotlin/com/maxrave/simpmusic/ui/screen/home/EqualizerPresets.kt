@@ -14,6 +14,9 @@ import kotlin.math.abs
 data class EqualizerPreset(
     val name: String,
     val bandsDb: List<Float>,
+    /** CuteNovna extras this preset dials in alongside the curve, in dB. */
+    val bassBoostDb: Float = 0f,
+    val loudnessDb: Float = 0f,
 ) {
     /**
      * The preamp this curve wants, in dB.
@@ -38,28 +41,43 @@ data class EqualizerPreset(
  */
 val EQUALIZER_PRESETS: List<EqualizerPreset> =
     listOf(
-        preset("Flat", 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f),
-        preset("Acoustic", 4f, 4f, 3f, 1f, 1.5f, 1.5f, 3f, 3.5f, 3f, 1.5f),
-        preset("Bass booster", 6f, 5.5f, 4.5f, 2.5f, 0.5f, 0f, 0f, 0f, 0f, 0f),
-        preset("Bass reducer", -6f, -5.5f, -4.5f, -2.5f, -0.5f, 0f, 0f, 0f, 0f, 0f),
-        preset("Classical", 4.5f, 3.5f, 3f, 2.5f, -1.5f, -1.5f, 0f, 2f, 3f, 3.5f),
-        preset("Dance", 5f, 6f, 3.5f, 0f, 2f, 3f, 4f, 4f, 3f, 0f),
-        preset("Deep", 6f, 5f, 3f, 1.5f, 3f, 2f, 0.5f, -2.5f, -4f, -5f),
-        preset("Electronic", 5f, 4.5f, 1.5f, 0f, -1.5f, 2f, 1f, 1.5f, 4.5f, 5f),
-        preset("HipHop", 6f, 5f, 1.5f, 3f, -1f, -1f, 1.5f, -1f, 2f, 3f),
+        preset("Plano", 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f),
+        preset("Acústico", 4f, 4f, 3f, 1f, 1.5f, 1.5f, 3f, 3.5f, 3f, 1.5f),
+        preset("Refuerzo de graves", 6f, 5.5f, 4.5f, 2.5f, 0.5f, 0f, 0f, 0f, 0f, 0f),
+        preset("Reducir graves", -6f, -5.5f, -4.5f, -2.5f, -0.5f, 0f, 0f, 0f, 0f, 0f),
+        preset("Clásica", 4.5f, 3.5f, 3f, 2.5f, -1.5f, -1.5f, 0f, 2f, 3f, 3.5f),
+        preset("Baile", 5f, 6f, 3.5f, 0f, 2f, 3f, 4f, 4f, 3f, 0f),
+        preset("Profundo", 6f, 5f, 3f, 1.5f, 3f, 2f, 0.5f, -2.5f, -4f, -5f),
+        preset("Electrónica", 5f, 4.5f, 1.5f, 0f, -1.5f, 2f, 1f, 1.5f, 4.5f, 5f),
+        preset("Hip hop", 6f, 5f, 1.5f, 3f, -1f, -1f, 1.5f, -1f, 2f, 3f),
         preset("Jazz", 4f, 3f, 1.5f, 2f, -1.5f, -1.5f, 0f, 1.5f, 3f, 4f),
-        preset("Latin", 5f, 3f, 0f, 0f, -1.5f, -1.5f, -1.5f, 0f, 3f, 5f),
-        preset("Loudness", 6f, 5f, 0f, 0f, -2f, 0f, -1f, -5f, 5f, 1f),
-        preset("Lounge", -3f, -1.5f, -0.5f, 1.5f, 4f, 2.5f, 0f, -1.5f, 2f, 1f),
+        preset("Latino", 5f, 3f, 0f, 0f, -1.5f, -1.5f, -1.5f, 0f, 3f, 5f),
+        preset("Sonoridad", 6f, 5f, 0f, 0f, -2f, 0f, -1f, -5f, 5f, 1f),
+        preset("Suave", -3f, -1.5f, -0.5f, 1.5f, 4f, 2.5f, 0f, -1.5f, 2f, 1f),
         preset("Piano", 3f, 2f, 0f, 2.5f, 3f, 1f, 2f, 4f, 3f, 3f),
         preset("Pop", -1.5f, -1f, 0f, 2f, 4f, 4f, 2f, 0f, -1f, -1.5f),
-        preset("RnB", 5.5f, 6f, 4.5f, 1f, -2.5f, -1f, 2.5f, 3f, 3.5f, 4f),
+        preset("R&B", 5.5f, 6f, 4.5f, 1f, -2.5f, -1f, 2.5f, 3f, 3.5f, 4f),
         preset("Rock", 5f, 4f, 3f, 1.5f, -0.5f, -1f, 0.5f, 3f, 4f, 4.5f),
-        preset("Small speakers", 6f, 5f, 3.5f, 2f, 0f, -0.5f, 0f, 1.5f, 2.5f, 2f),
-        preset("Spoken word", -4f, -3.5f, -2f, 0f, 3f, 4.5f, 5f, 4f, 2f, -1f),
-        preset("Treble booster", 0f, 0f, 0f, 0f, 0f, 0f, 2.5f, 4.5f, 5.5f, 6f),
-        preset("Treble reducer", 0f, 0f, 0f, 0f, 0f, 0f, -2.5f, -4.5f, -5.5f, -6f),
-        preset("Vocal booster", -2.5f, -3f, -2.5f, 1.5f, 4f, 4f, 3.5f, 2f, 0f, -1.5f),
+        preset("Bocinas pequeñas", 6f, 5f, 3.5f, 2f, 0f, -0.5f, 0f, 1.5f, 2.5f, 2f),
+        preset("Voz hablada", -4f, -3.5f, -2f, 0f, 3f, 4.5f, 5f, 4f, 2f, -1f),
+        preset("Refuerzo de agudos", 0f, 0f, 0f, 0f, 0f, 0f, 2.5f, 4.5f, 5.5f, 6f),
+        preset("Reducir agudos", 0f, 0f, 0f, 0f, 0f, 0f, -2.5f, -4.5f, -5.5f, -6f),
+        preset("Vocal", -2.5f, -3f, -2.5f, 1.5f, 4f, 4f, 3.5f, 2f, 0f, -1.5f),
+        // CuteNovna presets for the two sounds Remy actually plays: heavy riddim drops want the
+        // sub and the 60 Hz punch with the mids scooped and a loudness push through the limiter;
+        // girly pop wants sparkle on top, present vocals and only a gentle bass lift.
+        EqualizerPreset(
+            name = "Electrónica / Riddim",
+            bandsDb = listOf(7f, 7f, 5f, 1f, -2f, -1f, 1f, 3f, 5f, 4f),
+            bassBoostDb = 6f,
+            loudnessDb = 4f,
+        ),
+        EqualizerPreset(
+            name = "Girly Pop",
+            bandsDb = listOf(2f, 2.5f, 1f, 0f, 2f, 3.5f, 4f, 4.5f, 5f, 4f),
+            bassBoostDb = 2f,
+            loudnessDb = 3f,
+        ),
     )
 
 private fun preset(
