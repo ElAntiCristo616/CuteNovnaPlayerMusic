@@ -20,17 +20,23 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.SheetValue
@@ -85,6 +91,7 @@ import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.AddLyricsSheet
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.equalizer
 import simpmusic.composeapp.generated.resources.watch_video
 import com.maxrave.simpmusic.ui.component.AddToPlaylistModalBottomSheet
 import com.maxrave.simpmusic.ui.component.FullscreenLyricsContent
@@ -99,11 +106,13 @@ import com.maxrave.simpmusic.ui.component.QueueBottomSheet
 import com.maxrave.simpmusic.ui.component.QueuePosition
 import com.maxrave.simpmusic.ui.component.VoteLyricsDialog
 import com.maxrave.simpmusic.ui.component.YouTubeDislikeState
+import com.maxrave.simpmusic.ui.icon.GraphicEq
 import com.maxrave.simpmusic.ui.icon.KeyboardArrowDown
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.home.ListenTogetherDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestination
+import com.maxrave.simpmusic.ui.screen.home.EqualizerScreenContent
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentActions
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentAppleMusic
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentSoundCloud
@@ -394,6 +403,7 @@ fun NowPlayingScreenContent(
     }
 
     var showSheet by rememberSaveable {
+    var showEqualizerSheet by rememberSaveable { mutableStateOf(false) }
         mutableStateOf(false)
     }
 
@@ -1003,6 +1013,43 @@ fun NowPlayingScreenContent(
                     state = state,
                     actions = actions,
                 )
+        }
+        // CuteNovna v1.3.1: botón visible del ecualizador sobre el reproductor.
+        // Abre la pantalla completa sin parar la música: los cambios se oyen en vivo.
+        Row(
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 64.dp, end = 16.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
+                    .clickable { showEqualizerSheet = true }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = SimpIcons.GraphicEq,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = stringResource(Res.string.equalizer),
+                color = Color.White,
+            )
+        }
+        if (showEqualizerSheet) {
+            ModalBottomSheet(
+                onDismissRequest = { showEqualizerSheet = false },
+                containerColor = MaterialTheme.colorScheme.background,
+                shape = RectangleShape,
+                modifier = Modifier.fillMaxHeight(),
+                contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+            ) {
+                EqualizerScreenContent(
+                    modifier = Modifier.fillMaxSize().padding(top = 24.dp),
+                )
+            }
         }
         // "Ver video": the track is a video but video mode is off (it only turns on
         // from a link or the Settings switch). One tap turns it on and replays the

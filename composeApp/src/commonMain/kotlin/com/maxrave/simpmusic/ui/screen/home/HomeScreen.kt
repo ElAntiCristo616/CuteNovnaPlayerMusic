@@ -123,6 +123,9 @@ import com.maxrave.simpmusic.ui.component.CenterLoadingBox
 import com.maxrave.simpmusic.ui.component.ChristmasTopDecorations
 import com.maxrave.simpmusic.ui.component.Chip
 import com.maxrave.simpmusic.ui.component.ThemePickerButton
+import com.maxrave.simpmusic.ui.icon.GraphicEq
+import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.navigation.destination.home.EqualizerDestination
 import com.maxrave.simpmusic.ui.component.ThemePickerDialog
 import com.maxrave.simpmusic.ui.component.CreateActions
 import com.maxrave.simpmusic.ui.component.DropdownButton
@@ -182,6 +185,7 @@ import simpmusic.composeapp.generated.resources.all
 import simpmusic.composeapp.generated.resources.chart
 import simpmusic.composeapp.generated.resources.commute
 import simpmusic.composeapp.generated.resources.energize
+import simpmusic.composeapp.generated.resources.equalizer
 import simpmusic.composeapp.generated.resources.feel_good
 import simpmusic.composeapp.generated.resources.focus
 import simpmusic.composeapp.generated.resources.good_afternoon
@@ -702,6 +706,29 @@ fun HomeScreen(
                     Box(Modifier.padding(start = 16.dp, end = 8.dp)) {
                         ThemePickerButton(
                             onClick = { showThemePicker = true },
+                        )
+                    }
+                    // CuteNovna v1.3.1: botón visible del ecualizador en Inicio.
+                    Row(
+                        modifier =
+                            Modifier
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
+                                .clickable { navController.navigate(EqualizerDestination) }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = SimpIcons.GraphicEq,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(Res.string.equalizer),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     BoxWithConstraints(

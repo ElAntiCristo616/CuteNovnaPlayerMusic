@@ -12,12 +12,14 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
+import com.maxrave.simpmusic.ui.navigation.destination.home.EqualizerDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.WrappedDestination
 import com.maxrave.simpmusic.ui.theme.ForceDarkContent
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
+import com.maxrave.simpmusic.ui.screen.home.EqualizerScreen
 import com.maxrave.simpmusic.ui.screen.home.HomeScreen
 import com.maxrave.simpmusic.ui.screen.home.analytics.AnalyticsScreen
 import com.maxrave.simpmusic.ui.screen.home.wrapped.WrappedScreen
@@ -111,6 +113,14 @@ fun AppNavigationGraph(
                     },
                 )
             }
+        }
+        // CuteNovna v1.3.1: ecualizador con pantalla propia (los ajustes heredados
+        // quedaron sin entrada visible y el ecualizador vivía dentro de ellos).
+        composable<EqualizerDestination> {
+            EqualizerScreen(
+                navController = navController,
+                innerPadding = innerPadding,
+            )
         }
         // Home screen graph
         homeScreenGraph(

@@ -331,6 +331,8 @@
     <string name="sync_follow_to_youtube">Sincronizar seguimientos con YouTube</string>
     <string name="equalizer">Ecualizador</string>
     <string name="equalizer_description">Moldea el sonido con una curva de diez bandas</string>
+    <string name="equalizer_on_hint">Activado: los cambios se oyen en vivo</string>
+    <string name="equalizer_off_hint">Apagado: toca el interruptor para moldear el sonido</string>
     <string name="equalizer_type">Tipo de ecualizador</string>
     <string name="equalizer_type_built_in">Ecualizador propio</string>
     <string name="equalizer_type_system">Ecualizador del sistema</string>
