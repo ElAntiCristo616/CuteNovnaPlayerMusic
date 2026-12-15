@@ -1185,7 +1185,7 @@
     <string name="account_email_invalid">Enter a valid email.</string>
     <string name="account_password_short">Password must be at least 6 characters.</string>
     <string name="account_close">Close</string>
-    <string name="account_sync_summary">Uploaded: %1$d playlists, %2$d songs, %3$d history. Downloaded: %4$d playlists, %5$d songs, %6$d history.</string>
+    <string name="account_sync_summary">Uploaded: %1$d playlists, %2$d backed-up records, %3$d history. Downloaded: %4$d playlists, %5$d records, %6$d history. Records include songs the app knows, not only your visible library.</string>
     <string name="audio_quality_hd">HD</string>
     <string name="quality_max">Maximum quality</string>
     <string name="quality_max_desc">Always the best format the source delivers: up to 256 kbps with Premium; without Premium, the best available (about 129 kbps).</string>
