@@ -1195,5 +1195,7 @@
     <string name="quality_saver_desc">Opus at about 66 kbps, uses less data.</string>
     <string name="quality_now_playing">Now playing</string>
     <string name="quality_unknown">Play a song and the real quality will show here.</string>
+    <string name="quality_clear_cache">Clear song cache</string>
+    <string name="quality_clear_cache_desc">Songs you already played may keep playing from cache at the old quality. Clearing it does not touch your library, playlists, favorites or downloads: next time they will fetch at the chosen quality.</string>
     <string name="quality_source_note">The source is YouTube Music: its ceiling is about 256 kbps, there is no FLAC or real high definition. If a song only offers one format, that one is used.</string>
 </resources>
