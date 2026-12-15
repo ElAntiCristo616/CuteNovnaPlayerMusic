@@ -762,7 +762,7 @@
     <string name="account_email_invalid">Escribe un correo válido.</string>
     <string name="account_password_short">La contraseña debe tener al menos 6 caracteres.</string>
     <string name="account_close">Cerrar</string>
-    <string name="account_sync_summary">Subidas: %1$d playlists, %2$d canciones, %3$d del historial. Bajadas: %4$d playlists, %5$d canciones, %6$d del historial.</string>
+    <string name="account_sync_summary">Subidas: %1$d playlists, %2$d registros respaldados, %3$d del historial. Bajadas: %4$d playlists, %5$d registros, %6$d del historial. Los registros incluyen canciones que la app conoce, no solo tu biblioteca visible.</string>
     <string name="audio_quality_hd">HD</string>
     <string name="quality_max">Calidad máxima</string>
     <string name="quality_max_desc">Siempre el mejor formato que entregue la fuente: hasta 256 kbps con Premium; sin Premium, el mejor disponible (unos 129 kbps).</string>
