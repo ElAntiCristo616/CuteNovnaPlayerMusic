@@ -772,5 +772,7 @@
     <string name="quality_saver_desc">Opus de unos 66 kbps, gasta menos datos.</string>
     <string name="quality_now_playing">Sonando ahora</string>
     <string name="quality_unknown">Pon una canción y aquí verás la calidad real que está sonando.</string>
+    <string name="quality_clear_cache">Borrar caché de canciones</string>
+    <string name="quality_clear_cache_desc">Las canciones ya escuchadas pueden seguir sonando desde el caché en la calidad vieja. Borrarlo no toca tu biblioteca, playlists, favoritos ni descargas: la próxima vez se bajarán en la calidad elegida.</string>
     <string name="quality_source_note">La fuente es YouTube Music: su techo es unos 256 kbps, no hay FLAC ni alta definición real. Si una canción solo ofrece un formato, se usa ese.</string>
 </resources>
