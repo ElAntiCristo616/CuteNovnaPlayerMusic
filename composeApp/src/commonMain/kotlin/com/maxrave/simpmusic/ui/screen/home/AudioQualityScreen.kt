@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,6 +49,8 @@ import simpmusic.composeapp.generated.resources.quality_max_desc
 import simpmusic.composeapp.generated.resources.quality_now_playing
 import simpmusic.composeapp.generated.resources.quality_saver
 import simpmusic.composeapp.generated.resources.quality_saver_desc
+import simpmusic.composeapp.generated.resources.quality_clear_cache
+import simpmusic.composeapp.generated.resources.quality_clear_cache_desc
 import simpmusic.composeapp.generated.resources.quality_source_note
 import simpmusic.composeapp.generated.resources.quality_unknown
 import kotlin.math.roundToInt
@@ -181,6 +184,30 @@ fun AudioQualityScreen(
                         style = typo().bodyLarge,
                         color = MaterialTheme.colorScheme.primary,
                     )
+                }
+            }
+            // CuteNovna v1.3.4: el caché del reproductor se guarda por canción, sin
+            // calidad en la clave, así que lo escuchado a 66 kbps sigue sonando bajo
+            // aunque se elija Calidad máxima. Botón para borrar solo ese caché;
+            // clearPlayerCache no toca descargas (caché aparte) ni la biblioteca.
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Column(Modifier.padding(18.dp)) {
+                    Text(
+                        text = stringResource(Res.string.quality_clear_cache_desc),
+                        style = typo().bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.size(12.dp))
+                    Button(
+                        onClick = { viewModel.clearPlayerCache() },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(Res.string.quality_clear_cache))
+                    }
                 }
             }
             Text(
